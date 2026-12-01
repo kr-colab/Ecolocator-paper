@@ -161,9 +161,10 @@ and the top-candidate method we followed the documented use of the script,
 and we added a version on the allele frequencies of sampled demes, the
 design WZA was built for (point \textit{1.9}). The location-corrected GEA
 ranks windows with a major QTL as well as LFMM2 with the better choice of
-$K$, and it needs no choice of $K$. It has the most power at $q < 0.05$ in 8
+$K$, and it needs no choice of $K$. Leaving out the uncorrected $\tau_b$, which
+found false windows in every null replicate, It has the most power at $q < 0.05$ in 8
 of 11 conditions. Without local adaptation, it finds a false window in 0--8\% of
-replicates, against 19--23\% for WZA and 35--40\% for the top-candidate
+replicates, against 0--5\% for LFMM2, 19--23\% for WZA, and 35--40\% for the top-candidate
 method (\Cref{tab:null}). Its limit is an environment collinear with
 location, where the correction also removes adaptive signal
 (\Cref{tab:spatial}; Discussion \llname{gradientlimit}). The SHAP
