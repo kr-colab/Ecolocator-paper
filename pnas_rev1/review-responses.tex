@@ -648,7 +648,20 @@ and then to compare the importance of climate variables with those found as asso
 Comparing Ecolocator to other GEA Methods: I'm surprised that results are not compared with Lind et al. 2024 Global Change Biology as it uses Gradient Forests to predict maladaptation in a set of Douglas-fir populations that overlap considerably with the current study.
 \end{point}
 
-\reply{TODO}
+\reply{We now compare \ecolocator with gradient forest, but in simulations
+and not on the data of \citet{lind_how_2024}. Their \dfir data are
+exome-capture pools of 33 to 40 trees per population, so they give allele
+frequencies of populations. \ecolocator is trained on the genotypes of
+individuals, so we cannot fit it to those data.
+
+In the simulated common gardens the fitness of every individual is known.
+There, \ecolocator's offset correlated better with the loss of fitness than
+the gradient forest offset did \textit{[Supplement, offsets]} (point
+\textit{1.1}). In the Discussion we now set the \dfir results of
+\citet{lind_how_2024} beside ours \textit{[Discussion, \dfir]}.
+% TODO: add the Discussion sentences on Lind et al. 2024 and tag them with
+% \revpoint{2}{7}; then replace the placeholders with \revref.
+}
 
 % Reviewer 2 point #8
 \begin{point}{} % management section is weak; maladaptation not demonstrated
