@@ -185,10 +185,61 @@ offset work in \dfir (points \textit{1.3} and \textit{1.7}).}
 
 % Reviewer 1 point #2
 \begin{point}{} % what counts as an adaptive allele; top 1% of SHAP
-What is an adaptive allele in your simulation model? Since you're modelling local adaptation via stabilising selection, an allele having an effect size is not the same as it being locally adaptive. To be locally adaptive an allele should increase its carriers' fitness on average. For that reason, I think that the way the authors have analysed their data may undersell the power of the method. Figure 3 shows the SHAP values for all non-neutral alleles relative to explicitly neutral alleles. However, a brand new mutation that just arose in the previous generation and have not yet been ``tested'' by selection shouldn't be considered locally adaptive. Clumping these functional, but non-adaptive alleles in with the ones that, on average, increase their carriers' fitness would make it seem like the method isn't working as well as it is. In a previous paper, I computed the contribution an allele makes to local adaptation to try and get around this issue (Booker 2024 - Evoluion Letters). I'm suggesting that you adopt that approach or cite that paper, but I do think that you may be underselling your method. Finally, the SHAP scores used here do share an interpretability issue that many other GEA approaches do. There is always going to be a top 1\% of any distribution of summary statistics, so it would be very informative to push the simulations further to have architectures of local adaptation that are not expected to have alleles maintained over the long-term.
+What is an adaptive allele in your simulation model? 
+Since you're modelling local adaptation via stabilising selection, 
+an allele having an effect size is not the same as it being locally adaptive. 
+To be locally adaptive an allele should increase its carriers' fitness on average. 
+For that reason, I think that the way the authors have analysed their data may undersell the power of the method. 
+Figure 3 shows the SHAP values for all non-neutral alleles relative to explicitly neutral alleles. 
+However, a brand new mutation that just arose in the previous generation 
+and have not yet been ``tested'' by selection shouldn't be considered locally adaptive. 
+Clumping these functional, but non-adaptive alleles in with the ones that, on average, 
+increase their carriers' fitness would make it seem like the method isn't working as well as it is. 
+In a previous paper, I computed the contribution an allele makes to local adaptation to try and get around this issue 
+(Booker 2024 - Evoluion Letters). I'm suggesting that you adopt that approach or cite that paper, 
+but I do think that you may be underselling your method. 
+Finally, the SHAP scores used here do share an interpretability issue that many other GEA approaches do. 
+There is always going to be a top 1\% of any distribution of summary statistics, 
+so it would be very informative to push the simulations further to have architectures of local adaptation 
+that are not expected to have alleles maintained over the long-term.
 \end{point}
 
-\reply{TODO}
+\reply{Generally these are great points, and we adopted the reviewer's suggestions. A QTL site now
+counts as adaptive by its contribution to local adaptation,
+$c_i = \mathrm{Cov}(g_i, \theta)$, the covariance over individuals between
+the summed effect at site $i$ and the local optimum
+\citep{booker_structure_2024} \revref. A new mutation that selection has
+not yet sorted has a contribution near zero, so it no longer counts.
+
+We score every method against two sets of true positives built from these
+contributions: major QTL, the set of sites that together carry 80\% of
+$\sum_i |c_i|$, and locally adapted QTL, by the rule of
+\citet{booker_wza_2024} (summed contribution above 0.005). We keep the set
+of all QTL sites for comparison (Methods, \textit{Comparing \ecolocator to
+other GEA methods}). The Results now report the window-level comparisons
+for major QTL.
+% TODO: Figure 3 still compares all QTL sites with neutral sites; when it is
+% redrawn from the revision runs, say here what it shows.
+
+On the second point, we agree that a top 1\% always exists, and so we have changed our approach to
+longer use the SHAP attribution to call loci. As the reviewer points out, SHAP has no null distribution:
+in simulations without local adaptation, a few SNPs still receive
+attributions several times the median, and these ratios overlap with those
+of the runs with local adaptation (\Cref{tab:null}; point \textit{1.16}).
+We now find loci with a test, the location-corrected GEA, which gives
+$q$-values and finds a false window in 0--8\% of the replicates without
+local adaptation.
+
+We also added the new simulations the reviewer asked for. In a new series, the QTL
+mutation rate increases from $U = 2 \times 10^{-4}$ to $10^{-2}$, across the
+threshold of \citet{sakamoto_mutation_2024} above which adaptive alleles are
+not maintained (\Cref{tab:polygenicity}; point \textit{1.5}). At
+$U = 10^{-2}$, only 6\% of the local adaptation at the end of the run comes
+from sites that already segregated 100,000 ticks earlier. Local adaptation
+stays as strong, and \ecolocator predicts the environment as well
+($R^2$ 0.69--0.71), but locus discovery weakens for every method: for windows
+with a major QTL, the power of the location-corrected GEA falls from 0.98 to
+0.14, and that of LFMM2 from 0.99 to 0.08.}
 
 % Reviewer 1 point #3
 \begin{point}{} % provenance trials, edge populations, phylogeography; cite l. 665-667
