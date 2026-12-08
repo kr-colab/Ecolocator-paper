@@ -1192,7 +1192,7 @@ supplemented by a secondary workflow for samples of slightly lower quality
 (dQC > 0.82, call rate $\geq$ 0.90).
 We restricted analysis to SNPs classified as PolyHighResolution ---
 Axiom's designation for markers with clearly resolved,
-high-confidence biallelic genotype clusters --- yielding 18,732
+high-confidence biallelic genotype clusters --- yielding 18,932
 loci and excluding lower-confidence and off-target variants.
 Within this marker set, missing genotype rates ranged from approximately 
 0.15\% to 9.85\% across samples and were resolved using the 
@@ -1210,7 +1210,7 @@ seedlings.
 
 \paragraph{Climate variables.}
 To represent source climates,
-we chose 1971--2000\revpoint{2}{12} baseline climate normals modeled by
+we chose 1981--2010\revpoint{2}{12} baseline climate normals modeled by
 ClimateNA \citep{mahony_global_2022} using source latitude, longitude, and elevation.
 We focused on three climate variables shown to be significantly
 associated with \dfir growth and local adaptation \citep{stclair_genecology_2005}:
@@ -1249,7 +1249,7 @@ and compared the accuracy of these indirect estimates
 to the climate values \ecolocator predicted directly.
 SHAP values were summarized across leave-one-out
 folds by calculating the mean absolute attribution
-for each of the 18,732 SNPs separately for latitude, longitude,
+for each of the 18,932 SNPs separately for latitude, longitude,
 MCMT, MSP, and SHM. For each prediction target,
 we retained the 179 highest-attribution SNPs,
 approximately the top 1\% of the ranked SHAP distribution,
@@ -1622,7 +1622,7 @@ where demography, gene flow, selection, and management history
 interact in complex ways. To this end,
 we applied \ecolocator to 348 coastal \dfir trees
 sampled across Oregon and Washington (\Cref{fig:dfir-results}, panel f)
-and genotyped at 18,732 SNPs.
+and genotyped at 18,932 SNPs.
 For each tree we predicted geographic origin along with three climate
 variables (MCMT, SHM, and MSP) known to structure local adaptation in this species,
 using leave-one-out cross-validation so that every prediction
@@ -2199,7 +2199,7 @@ Our results suggest that \ecolocator predictions fall
 within these climate tolerances 87.1\% of the time with \dfir. 
 Importantly,
 this level of accuracy was achieved with a modestly sized dataset
-of 348 trees and approximately 18,000 SNPs,
+of 348 trees and approximately 19,000 SNPs,
 and without any use of genomic position.
 \ecolocator operates on the genotype matrix alone,
 so neither a contiguous assembly nor an ordered marker map is required---an
