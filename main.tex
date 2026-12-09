@@ -431,8 +431,8 @@ where an individual comes from,
 and the environment it is adapted to (\Cref{fig:architecture}).\llabel{arch}
 It does this with two routes.
 The location route is a neural network, as in \texttt{Locator} \citep{battey_predicting_2020}:
-the standardized genotypes pass through four hidden layers
-of 128 units with ELU activations,
+the standardized genotypes pass through ten hidden layers
+of 256 units with ELU activations,
 and a final linear layer gives the coordinates $(x, y)$.
 During training, dropout randomly sets a fraction of the values to zero
 (0.1 of the genotypes and 0.25 of the units after each hidden layer),
@@ -1237,16 +1237,26 @@ Prior to model training,
 we applied the preprocessing steps described above,
 and geographic coordinates and environmental covariates
 were centered and scaled.
-We trained \ecolocator on this dataset
-using leave-one-out cross-validation,
+We trained \ecolocator on this dataset with the default settings described above
+and evaluated it by leave-one-out cross-validation,
+refitting the whole model, including its choice of score penalty, for each held-out tree,
 enabling direct comparison between
 each individual's predicted and known
 geographic coordinates and climate values.
 We also wanted to know whether the climate predictions
 contain information that the geographic predictions do not.
-For this we took each predicted location, looked up its climate in ClimateNA,
+For this we took each predicted location
+and, because a predicted location has no recorded elevation,
+obtained its elevation from the USGS Elevation Point Query Service
+(342 locations) or, where that service returned no value,
+from AWS Terrain Tiles at zoom level 10 (6 locations),
+both through the \texttt{elevatr} R package \citep{hollister_elevatr_2025}.
+We then looked up its 1981--2010 climate normals in ClimateNA
+(\texttt{ClimateNAr} 3.2.0; \citealp{wang_climatenar_2025})
 and compared the accuracy of these indirect estimates
-to the climate values \ecolocator predicted directly.
+with the climate values \ecolocator predicted directly,
+using a two-sided paired Wilcoxon signed-rank test
+on absolute error ($n = 348$).
 SHAP values were summarized across leave-one-out
 folds by calculating the mean absolute attribution
 for each of the 18,932 SNPs separately for latitude, longitude,
