@@ -1257,22 +1257,35 @@ and compared the accuracy of these indirect estimates
 with the climate values \ecolocator predicted directly,
 using a two-sided paired Wilcoxon signed-rank test
 on absolute error ($n = 348$).
-SHAP values were summarized across leave-one-out
-folds by calculating the mean absolute attribution
-for each of the 18,932 SNPs separately for latitude, longitude,
-MCMT, MSP, and SHM. For each prediction target,
-we retained the 179 highest-attribution SNPs,
-approximately the top 1\% of the ranked SHAP distribution,
-as candidate loci for downstream comparison and biological interpretation.
-This threshold was used for prioritization rather than as a test of
-statistical significance. We then compared pairwise overlap
-among the five target-specific SNP sets to determine the extent
-to which geographic and climatic predictions relied on shared genomic features.
+As with the predictions, each tree's SHAP values (Methods, \textit{Feature attribution})
+came from the model that had not seen that tree.
+We averaged absolute SHAP values over the 348 trees,
+giving each of the 18,932 SNPs a score for each of the five targets
+(longitude, latitude, MCMT, MSP, and SHM).
+For each of the three climate variables, we also scored the two parts of its attribution separately:
+the part through the SNP's polygenic score
+and the part through the predicted location.
+For each of these scores, we retained the 179 highest-scoring SNPs
+(approximately the top 1\%)
+as candidate loci for comparison and biological interpretation;
+this threshold was used for prioritization rather than as a test of
+statistical significance.
+We then compared pairwise overlap among these SNP sets 
+(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap})
+to determine the extent to which geographic and climatic predictions,
+and the two parts of each climate prediction,
+relied on shared genomic features.
+We also ran the location-corrected GEA (Methods, \textit{Location-corrected GEA})
+for MCMT, MSP, and SHM,
+with each tree's predicted location as the structure covariate,
+three knots per axis (the most that 348 trees allow at ten trees per spline term),
+and SNPs with a minor-allele frequency of at least 0.05 (16,850 SNPs).
 As a supplemental analysis, we aligned array probe sequences to a recent
 draft assembly (DFv5.29) and, restricting to primary,
 high-confidence alignments (MAPQ $\geq$ 30), recovered approximate
-chromosomal positions for a subset of the genotyped SNPs.
-We use these positions only to plot attribution scores along the genome;
+chromosomal positions for 17,833 of the 18,932 SNPs.
+We use these positions only to plot attribution scores along the genome (\Cref{fig:shap-manhattan-dfir});
+% TODO (figures commit): also cite the by-path Manhattan figure once its label exists.
 they play no role in prediction.
 
 \paragraph{Functional annotation.}
