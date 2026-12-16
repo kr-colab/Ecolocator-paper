@@ -1264,18 +1264,17 @@ each individual's predicted and known
 geographic coordinates and climate values.
 We also wanted to know whether the climate predictions
 contain information that the geographic predictions do not.
-For this we took each predicted location
-and, because a predicted location has no recorded elevation,
-obtained its elevation from the USGS Elevation Point Query Service
-(342 locations) or, where that service returned no value,
-from AWS Terrain Tiles at zoom level 10 (6 locations),
-both through the \texttt{elevatr} R package \citep{hollister_elevatr_2025}.
-We then looked up its 1981--2010 climate normals in ClimateNA
-(\texttt{ClimateNAr} 3.2.0; \citealp{wang_climatenar_2025})
-and compared the accuracy of these indirect estimates
+For this we took each predicted location,
+queried its elevation in the same way as for the source locations
+(four predicted locations fell in Puget Sound or the Strait of Juan de Fuca
+and were given an elevation of 0~m),
+and looked up its 1981--2010 climate normals in ClimateNA
+(\texttt{ClimateNAr} 3.2.0; \citealp{wang_climatenar_2025}).
+We then compared the accuracy of these indirect estimates
+(hereafter Location+ClimateNA)
 with the climate values \ecolocator predicted directly,
 using a two-sided paired Wilcoxon signed-rank test
-on absolute error ($n = 348$).
+on absolute error ($n = 678$).
 As with the predictions, each tree's SHAP values (Methods, \textit{Feature attribution})
 came from the model that had not seen that tree.
 We averaged absolute SHAP values over the 348 trees,
@@ -1299,6 +1298,8 @@ for MCMT, MSP, and SHM,
 with each tree's predicted location as the structure covariate,
 three knots per axis (the most that 348 trees allow at ten trees per spline term),
 and SNPs with a minor-allele frequency of at least 0.05 (16,850 SNPs).
+% TODO (GEA PR): update the SHAP / top-set / GEA sentences below to the 678-tree run
+%   (top 1% = 189 SNPs; knots; MAF >= 0.05 SNP count).
 As a supplemental analysis, we aligned array probe sequences to a recent
 draft assembly (DFv5.29) and, restricting to primary,
 high-confidence alignments (MAPQ $\geq$ 30), recovered approximate
@@ -1306,6 +1307,19 @@ chromosomal positions for 17,833 of the 18,932 SNPs.
 We use these positions only to plot attribution scores along the genome (\Cref{fig:shap-manhattan-dfir});
 % TODO (figures commit): also cite the by-path Manhattan figure once its label exists.
 they play no role in prediction.
+
+\paragraph{Sample size.}
+To ask how accuracy depends on the number of trees, 
+we repeated 10-fold cross-validation three times with different random splits.
+Within each repeat and fold, we put the roughly 610 training trees in random order
+and trained \ecolocator, with the settings above,
+on the first 11, 17, 25, 40, 55, 70, 85, or 100\% of them
+(66 to 610 trees; each subset contains the smaller ones),
+each time predicting the same held-out fold.
+Because the subsets are random, they keep the spatial coverage of the full sample on average,
+so the resulting learning curve shows the effect of the number of trees
+at a fixed spatial coverage (Supplement, \textit{Sample size}).
+% TODO (JR): label once the learning-curve figure is in the supplement.
 
 \paragraph{Functional annotation.}
 To characterize the potential biological functions represented
