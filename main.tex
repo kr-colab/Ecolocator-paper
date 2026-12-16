@@ -1178,25 +1178,36 @@ which is valid for positively dependent SNPs, such as SNPs in LD.
 \subsection{Empirical application to coastal \dfir}
 
 \paragraph{Samples and genotyping.}
-Our empirical dataset consisted of open-pollinated seedlings from
-348 unrelated coastal \dfir
-(\textit{Pseudotsuga menziesii} var.\ \textit{menziesii}) trees
-sampled across Oregon and Washington.
+Our empirical dataset consisted of 678 open-pollinated seedlings of
+coastal \dfir (\textit{Pseudotsuga menziesii} var.\ \textit{menziesii})
+each from a different maternal parent sampled across Oregon and Washington.
 The maternal parents of these trees were woodsrun (unimproved) `plus' trees,
 identified through field observations as well-adapted to their local environment and exceptional
-for diameter, height, and stem form. Leaf-derived DNA from individual trees was genotyped using the 58K \dfir
-Axiom Affymetrix SNP array \citep{howe_axiom_2020}.
+for diameter, height, and stem form. 
+Leaf-derived DNA from individual trees was genotyped using the 58K \dfir
+Axiom Affymetrix SNP array \citep{howe_axiom_2020} in two batches
+(2015, 288 trees; 2025, 390 trees), % TODO (JR): cite batch supp fig
+by the same vendor and with the same genotype-calling workflow.
 Genotype calls were generated in Axiom Analysis Suite (v.5.4)
 using a high-stringency workflow (dQC $\geq$ 0.90, call rate $\geq$ 0.97),
 supplemented by a secondary workflow for samples of slightly lower quality
 (dQC > 0.82, call rate $\geq$ 0.90).
-We restricted analysis to SNPs classified as PolyHighResolution ---
+% TODO (Rich): confirm software version and thresholds for the 2025 batch.
+We restricted analysis to SNPs classified as PolyHighResolution in both batches ---
 Axiom's designation for markers with clearly resolved,
 high-confidence biallelic genotype clusters --- yielding 18,932
 loci and excluding lower-confidence and off-target variants.
-Within this marker set, missing genotype rates ranged from approximately 
-0.15\% to 9.85\% across samples and were resolved using the 
-imputation procedure described above.
+Allele frequencies agreed closely between batches (Pearson $r = 0.997$),
+trees were no more likely to be the genetic neighbors of trees from their own batch
+than their locations predicted,
+and leave-one-out prediction error did not differ between batches,
+% TODO (JR): supp fig once in 
+so we analyzed all 678 trees as one dataset.
+No two trees were related at the third degree or closer
+(KING-robust kinship $\leq 0.044$; \citealp{manichaikul_robust_2010}).
+Missing genotype rates ranged from 0.15\% to 8.7\% across samples
+(higher on average in the 2025 batch, reflecting DNA quality)
+and were resolved using the imputation procedure described above.
 The \dfir genome is large and incompletely
 assembled ($\sim$16 Gb; \citealp{neale_douglas-fir_2017}),
 currently being established by re-sequencing and re-assembly (Amanda de la Torre, pers. comm.). 
@@ -1211,7 +1222,9 @@ seedlings.
 \paragraph{Climate variables.}
 To represent source climates,
 we chose 1981--2010\revpoint{2}{12} baseline climate normals modeled by
-ClimateNA \citep{mahony_global_2022} using source latitude, longitude, and elevation.
+ClimateNA \citep{mahony_global_2022} at each tree's source latitude and longitude,
+with elevation queried from the USGS Elevation Point Query Service
+through the \texttt{elevatr} R package \citep{hollister_elevatr_2025}.
 We focused on three climate variables shown to be significantly
 associated with \dfir growth and local adaptation \citep{stclair_genecology_2005}:
 mean cold month temperature (MCMT), which shows the strongest
@@ -1220,13 +1233,19 @@ increment; and Summer Heat:Moisture Index (SHM) and mean summer
 precipitation (MSP; May--September precipitation),
 both of which show the strongest associations with
 the timing of spring bud break and the magnitude of stem taper.
-These variables capture the primary axes of climate variation
-across the species' range and correspond directly to the selection
+These variables correspond directly to the selection
 pressures (e.g., winter cold temperatures; aridity) that are
-managed and mitigated by USFS seed zones.
+managed and mitigated by USFS seed zones,
+and they represent the main axes of climate variation across our sample.
+The 24 annual ClimateNA variables at the source locations are strongly intercorrelated
+and fall mainly along two axes ---
+a temperature axis, on which MCMT loads strongly,
+and a summer-moisture axis, on which MSP and SHM load
+(Supplement, \textit{Climate variables})\revpoint{2}{6}.
+% TODO (JR): label once the climate-variable supplement is in.
 To characterize the spatial scale over which each climate variable
 varies, we computed a simple spatial correlogram: for each variable,
-we standardized true values across all 348 sampled trees, calculated
+we standardized true values across all 678 trees, calculated
 the product of standardized values for every pair of trees, and
 averaged these products within geographic distance bins. We report
 the approximate distance at which this average first falls below 0.1
@@ -1322,25 +1341,28 @@ For our analysis, we kept the first-generation geographic zone boundaries
 but used climate summaries for 1000-foot rather than 500-foot elevation bands\revpoint{2}{13},
 which allows comparisons to the broader climate
 transfers reflected in experimentally-supported second-generation zones.
+Each tree was assigned to the seed zone and 1000-foot elevation band
+that contain its recorded source location and elevation.
 For each individual tree, we compared \ecolocator climate predictions to known seed zone climates
 using two approaches:
 (a) a ``fixed-zone'' approach where map-based seed zones were treated as fixed constraints; and
 (b) a ``focal point'' approach where the climate range of the local seed zone was used
 to define the maximum acceptable climate transfer.
 With the fixed-zone approach, a climate prediction is considered a ``match'' if it falls within
-the percentile-defined range of the source seed zone and elevation band. This map-based
+the climate range of the source seed zone and elevation band. This map-based
 approach can lead to non-matches when predictions are nearly identical to true values
 due to the arbitrary nature of fixed map boundaries.
 With the focal point approach, the difference between the predicted
-and true climate values is compared to the range of climate variation within the source seed
-zone. For example, if a source seed zone--elevation band shows a
-MCMT 100th percentile range of 2\textdegree{}C, an \ecolocator MCMT prediction
+and true climate values is compared to the width of that range.
+For example, if a source seed zone--elevation band shows an
+MCMT range of 2\textdegree{}C, an \ecolocator MCMT prediction
 within 2\textdegree{}C of the true value falls inside the range of allowable transfers
 and is considered a ``match''.
-In both cases we compared predicted values to the 100th percentile range
-(defined by the minimum and maximum values)
-and the 98th percentile range (defined by the 1st and 99th percentile values).
-The indirect location plus ClimateNA estimates were scored the same way.
+In both cases we used the full range of the band
+(its minimum to maximum)
+and its 98\% range (its 1st to 99th percentile).
+We also measured each prediction's distance from the median climate of its source band.
+The indirect location plus ClimateNA estimates were scored the same way.\revpoint{1}{12}
 To compare regions, we grouped seed zones by their number and location:
 coastal zones (numbered below 100),
 zones touching the Cascade crest on either side
@@ -1719,58 +1741,71 @@ to predict from that structure than variables that vary sharply over short dista
 
 To assess whether \ecolocator's prediction errors
 are biologically meaningful,
-we compared \ecolocator-predicted values to the climate ranges
-within USFS seed zone--elevation bands,
-using the fixed-zone and focal point criteria described in Methods.
-Using the fixed-zone approach, we find that 66.1\%
-of the MCMT predictions fall within seed zone--elevation band 100th 
-percentile ranges, and that the number of matches drops to 49.7\% of predictions when using the 
-98th percentile range. The proportion of matches is higher for MSP (86.2\% for the 
-100th percentile range) and SHM (87.6\% for the 100th percentile range) (\Cref{tab:table1}). 
-These values are all larger than those estimated using ClimateNA predictions from 
-\ecolocator geographic predictions (\Cref{tab:table1}). 
+we compared its predictions with the climate of
+USFS seed zone--elevation bands,
+using the fixed-zone and focal-point criteria described in Methods.
+With the fixed-zone approach,
+67.5\% of the MCMT predictions fell within the range of the source band,
+and 50.3\% within its 98\% range.
+More predictions matched for MSP (85.9\% within the range)
+and SHM (80.5\%; \Cref{tab:table1}).
+For all three variables and both ranges, \ecolocator matched more often
+than ClimateNA estimates at \ecolocator's predicted locations
+(MCMT 57.5\%, MSP 76.4\%, and SHM 74.1\% within the range). 
 
 \begin{table}[ht]
   \centering
-  \caption{Comparison of \ecolocator and Location+ClimateNA predictions across climate variables using the fixed-boundary seed zones.}
+  \caption{Percentage of trees ($n = 348$) whose predicted climate falls within
+  the climate range (minimum to maximum) or 98\% range (1st to 99th percentile)
+  of their source seed zone--elevation band (fixed-zone approach),
+  for \ecolocator and for ClimateNA estimates at \ecolocator's predicted locations.}
   \label{tab:table1}
   \begin{tabular}{lcccc}
   \hline
    & \multicolumn{2}{c}{\ecolocator} & \multicolumn{2}{c}{Location+ClimateNA} \\
   \cline{2-3} \cline{4-5}
-  Factor & 100\%ile range & 98\%ile range & 100\%ile range & 98\%ile range \\
+    Factor & Range & 98\% range & Range & 98\% range \\
   \hline
-  MCMT & 66.1\% & 49.7\% & 65.2\% & 48.9\% \\
-  MSP  & 86.2\% & 75.9\% & 74.1\% & 57.5\% \\
-  SHM  & 87.6\% & 74.7\% & 71.6\% & 55.5\% \\
+  MCMT & 67.5\% & 50.3\% & 57.5\% & 41.1\% \\
+  MSP  & 85.9\% & 73.9\% & 76.4\% & 67.0\% \\
+  SHM  & 80.5\% & 66.4\% & 74.1\% & 62.4\% \\
 \hline
 \end{tabular}
 \end{table}
 
-Using the focal point approach, we find that 93.1\% of the MCMT predictions 
-show lower deviations from the true value than the 100th percentile 
-range of the source seed zones. The number of matches 
-drops to 87.1\% of predictions when using the 98th percentile range 
-(\Cref{tab:table2}). Predictions for MSP and SHM showed higher accuracies,
-with 98.6\% and 97.7\% of estimates falling within the 100th 
-percentile range of the source seed zone, respectively. As was observed with 
-predictions within seed zones, \ecolocator showed higher prediction 
-accuracy than estimates using ClimateNA predictions from \ecolocator 
-geographic predictions (\Cref{tab:table2}).
+With the focal-point approach,
+93.1\% of the MCMT predictions differed from the true value
+by no more than the width of the source band's range,
+and 81.6\% by no more than the width of its 98\% range (\Cref{tab:table2}).
+For MSP and SHM, 98.0\% and 94.0\% of predictions
+were matches by this criterion.
+\ecolocator matched at least as often as
+ClimateNA estimates at \ecolocator's predicted locations
+for every variable and range,
+tying only for MCMT with the full range (93.1\%).
+\ecolocator's predictions were also closer on average
+to the median climate of the source band than the ClimateNA estimates were
+(MCMT 1.18 against 1.45\textdegree{}C, MSP 74 against 87~mm, SHM 24 against 28),
+while the true values lay on average 0.73\textdegree{}C, 57~mm, and 14
+from that median\revpoint{1}{6}.
+% TODO (figures commit): cite the per-tree seed-zone error figure (R1.6) once its label exists.
 
 \begin{table}[ht]
   \centering
-  \caption{Comparison of \ecolocator and Location+ClimateNA predictions across climate variables using the focal point seed zones.}
+  \caption{Percentage of trees ($n = 348$) whose predicted climate differs from the true value
+  by no more than the width of the climate range or 98\% range
+  of their source seed zone--elevation band (focal-point approach),
+  for \ecolocator and for ClimateNA estimates at \ecolocator's predicted locations.}
   \label{tab:table2}
   \begin{tabular}{lcccc}
   \hline
    & \multicolumn{2}{c}{\ecolocator} & \multicolumn{2}{c}{Location+ClimateNA} \\
   \cline{2-3} \cline{4-5}
-  Factor & 100\%ile range & 98\%ile range & 100\%ile range & 98\%ile range \\
+  Factor & Range & 98\% range & Range & 98\% range \\
   \hline
-  MCMT & 93.1\% & 87.1\% & 89.9\% & 75.9\% \\
-  MSP  & 98.6\% & 93.1\% & 94.5\% & 85.3\% \\
-  SHM  & 97.7\% & 92.8\% & 91.9\% & 83.6\% \\
+  MCMT & 93.1\% & 81.6\% & 93.1\% & 78.7\% \\
+  MSP  & 98.0\% & 91.7\% & 94.5\% & 86.2\% \\
+  SHM  & 94.0\% & 88.5\% & 91.4\% & 82.5\% \\
   \hline
   \end{tabular}
 \end{table}
@@ -2237,11 +2272,11 @@ by geography-based guidelines alone.
 By comparing \ecolocator predictions to \dfir seed zones,
 these predictions become interpretable in definable management terms.
 For example,
-the most recently proposed seed zone--elevation bands
-in Oregon and Washington span approximately
-2.5\textdegree C in MCMT across the 98th percentile range \citep{shalev_zone_2026}.
-Our results suggest that \ecolocator predictions fall
-within these climate tolerances 87.1\% of the time with \dfir. 
+in the most recently proposed seed zone--elevation bands
+in Oregon and Washington, MCMT varies by about 2.5\textdegree C
+from the 1st to the 99th percentile \citep{shalev_zone_2026}.
+81.6\% of \ecolocator's MCMT predictions
+fell within this climate tolerance of the true value (\Cref{tab:table2}). 
 Importantly,
 this level of accuracy was achieved with a modestly sized dataset
 of 348 trees and approximately 19,000 SNPs,
