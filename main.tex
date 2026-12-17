@@ -1349,15 +1349,24 @@ cold temperatures. `Second-generation' zones \citep{randall_forest_1996, randall
 were subsequently developed after common garden experiments revealed that
 \dfir populations show broader climate tolerance than is reflected in first-generation zones.
 To represent seed zone climate factors (MCMT, MSP, SHM), we used compiled climate factor summaries for 
-first-generation Oregon and Washington seed zones \citep{shalev_zone_2026}.
+first-generation Oregon and Washington seed zones \citep{shalev_zone_2026},
+calculated from 1961--1990 climate normals.
+% TODO (Rich): if the summaries are regenerated for 1981--2010, change the period here,
+%   rerun Tables 1--2 and Fig. 5h--j, and drop the "conservative" sentence below.
+% TODO (Rich): exact citation for the summaries (Shalev et al.; Dryad doi:10.5061/dryad.931zcrjww).
+Because our tree values use 1981--2010 normals,
+and temperatures in the region warmed between these periods,
+fixed-zone matches for temperature (MCMT) are conservative.
 First-generation zones divide each geographic zone into 500-foot elevation bands.
 For our analysis, we kept the first-generation geographic zone boundaries
 (which are widely used in forest management)
 but used climate summaries for 1000-foot rather than 500-foot elevation bands\revpoint{2}{13},
 which allows comparisons to the broader climate
 transfers reflected in experimentally-supported second-generation zones.
-Each tree was assigned to the seed zone and 1000-foot elevation band
-that contain its recorded source location and elevation.
+We assigned each tree to its first-generation (1966) seed zone
+by locating its source coordinates on a GIS layer of these zones,
+and to the 1000-foot elevation band that contains its elevation (queried as above).
+% TODO (Rich): source/citation for the digitized 1966 zone map (ODF HistoricSeedZoneForestTree layer).
 For each individual tree, we compared \ecolocator climate predictions to known seed zone climates
 using two approaches:
 (a) a ``fixed-zone'' approach where map-based seed zones were treated as fixed constraints; and
@@ -1377,18 +1386,20 @@ In both cases we used the full range of the band
 (its minimum to maximum)
 and its 98\% range (its 1st to 99th percentile).
 We also measured each prediction's distance from the median climate of its source band.
-The indirect location plus ClimateNA estimates were scored the same way.\revpoint{1}{12}
+The Location+ClimateNA estimates were scored the same way.\revpoint{1}{12}
 To compare regions, we grouped seed zones by their number and location:
 coastal zones (numbered below 100),
 zones touching the Cascade crest on either side
 (402, 403, 411, 412, 451, 452, 462, 472, 473, 482, 493, 501,
 631, 641, 652, 653, 661, 662, and 675),
 and the other Cascade zones (400--599),
-and compared absolute errors between groups with Mann--Whitney tests;
-the crest zones were split at the Columbia River
-into Washington and Oregon.
-We also compared the zones at the southern edge of our sample
-(081, 090, 482, 493, 501, and 502) with all other zones.
+and compared absolute errors among these groups with a Kruskal--Wallis test and between 
+pairs of groups with Mann--Whitney tests.
+The crest zones were also split at the Columbia River to compare Washington with Oregon.
+Lowland zones west of the Cascades (200--299) and zones east of the crest
+were left out of these regional groups.
+Finally, we compared the zones at the southern edge of our sample
+(081, 082, 090, 502, 511, 512, 701, and 721) with all other zones.
 
 \section{Results}
 
