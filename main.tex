@@ -1350,13 +1350,8 @@ were subsequently developed after common garden experiments revealed that
 \dfir populations show broader climate tolerance than is reflected in first-generation zones.
 To represent seed zone climate factors (MCMT, MSP, SHM), we used compiled climate factor summaries for 
 first-generation Oregon and Washington seed zones \citep{shalev_zone_2026},
-calculated from 1961--1990 climate normals.
-% TODO (Rich): if the summaries are regenerated for 1981--2010, change the period here,
-%   rerun Tables 1--2 and Fig. 5h--j, and drop the "conservative" sentence below.
-% TODO (Rich): exact citation for the summaries (Shalev et al.; Dryad doi:10.5061/dryad.931zcrjww).
-Because our tree values use 1981--2010 normals,
-and temperatures in the region warmed between these periods,
-fixed-zone matches for temperature (MCMT) are conservative.
+calculated from 1981--2010 climate normals.
+% TODO (JR): check that shalev_zone_2026 is Shalev et al., Ecosphere (doi:10.1002/ecs2.70570).
 First-generation zones divide each geographic zone into 500-foot elevation bands.
 For our analysis, we kept the first-generation geographic zone boundaries
 (which are widely used in forest management)
@@ -1771,57 +1766,55 @@ we compared its predictions with the climate of
 USFS seed zone--elevation bands,
 using the fixed-zone and focal-point criteria described in Methods.
 With the fixed-zone approach,
-67.5\% of the MCMT predictions fell within the range of the source band,
-and 50.3\% within its 98\% range.
-More predictions matched for MSP (85.9\% within the range)
-and SHM (80.5\%; \Cref{tab:table1}).
+70.4\% of the MCMT predictions fell within the range of the source band,
+and 64.0\% within its 98\% range.
+More predictions matched for MSP (87.0\% within the range)
+and SHM (81.4\%; \Cref{tab:table1}).
 For all three variables and both ranges, \ecolocator matched more often
-than ClimateNA estimates at \ecolocator's predicted locations
-(MCMT 57.5\%, MSP 76.4\%, and SHM 74.1\% within the range). 
+than Location+ClimateNA estimates
+(MCMT 68.7\%, MSP 77.1\%, and SHM 72.6\% within the range). 
 
 \begin{table}[ht]
   \centering
-  \caption{Percentage of trees ($n = 348$) whose predicted climate falls within
+  \caption{Percentage of trees ($n = 678$) whose predicted climate falls within
   the climate range (minimum to maximum) or 98\% range (1st to 99th percentile)
-  of their source seed zone--elevation band (fixed-zone approach),
-  for \ecolocator and for ClimateNA estimates at \ecolocator's predicted locations.}
+  of their source seed zone--elevation band (fixed-zone approach; 1981--2010 climate),
+  for \ecolocator and for Location+ClimateNA estimates (ClimateNA at \ecolocator's predicted locations).}
   \label{tab:table1}
   \begin{tabular}{lcccc}
   \hline
    & \multicolumn{2}{c}{\ecolocator} & \multicolumn{2}{c}{Location+ClimateNA} \\
   \cline{2-3} \cline{4-5}
-    Factor & Range & 98\% range & Range & 98\% range \\
+  Factor & Range & 98\% range & Range & 98\% range \\
   \hline
-  MCMT & 67.5\% & 50.3\% & 57.5\% & 41.1\% \\
-  MSP  & 85.9\% & 73.9\% & 76.4\% & 67.0\% \\
-  SHM  & 80.5\% & 66.4\% & 74.1\% & 62.4\% \\
-\hline
-\end{tabular}
+  MCMT & 70.4\% & 64.0\% & 68.7\% & 61.4\% \\
+  MSP  & 87.0\% & 80.1\% & 77.1\% & 70.8\% \\
+  SHM  & 81.4\% & 74.3\% & 72.6\% & 65.6\% \\
+  \hline
+  \end{tabular}
 \end{table}
 
 With the focal-point approach,
-93.1\% of the MCMT predictions differed from the true value
+92.9\% of the MCMT predictions differed from the true value
 by no more than the width of the source band's range,
-and 81.6\% by no more than the width of its 98\% range (\Cref{tab:table2}).
-For MSP and SHM, 98.0\% and 94.0\% of predictions
+and 88.5\% by no more than the width of its 98\% range (\Cref{tab:table2}).
+For MSP and SHM, 97.2\% and 94.5\% of predictions
 were matches by this criterion.
-\ecolocator matched at least as often as
-ClimateNA estimates at \ecolocator's predicted locations
-for every variable and range,
-tying only for MCMT with the full range (93.1\%).
+\ecolocator matched more often than Location+ClimateNA estimates
+for every variable and range.
 \ecolocator's predictions were also closer on average
-to the median climate of the source band than the ClimateNA estimates were
-(MCMT 1.18 against 1.45\textdegree{}C, MSP 74 against 87~mm, SHM 24 against 28),
-while the true values lay on average 0.73\textdegree{}C, 57~mm, and 14
+to the median climate of the source band than the Location+ClimateNA estimates were
+(MCMT 1.07 against 1.29\textdegree{}C, MSP 69 against 87~mm, SHM 24 against 33),
+while the true values lay on average 0.50\textdegree{}C, 48~mm, and 14
 from that median\revpoint{1}{6}.
 % TODO (figures commit): cite the per-tree seed-zone error figure (R1.6) once its label exists.
 
 \begin{table}[ht]
   \centering
-  \caption{Percentage of trees ($n = 348$) whose predicted climate differs from the true value
+  \caption{Percentage of trees ($n = 678$) whose predicted climate differs from the true value
   by no more than the width of the climate range or 98\% range
-  of their source seed zone--elevation band (focal-point approach),
-  for \ecolocator and for ClimateNA estimates at \ecolocator's predicted locations.}
+  of their source seed zone--elevation band (focal-point approach; 1981--2010 climate),
+  for \ecolocator and for Location+ClimateNA estimates (ClimateNA at \ecolocator's predicted locations).}
   \label{tab:table2}
   \begin{tabular}{lcccc}
   \hline
@@ -1829,31 +1822,30 @@ from that median\revpoint{1}{6}.
   \cline{2-3} \cline{4-5}
   Factor & Range & 98\% range & Range & 98\% range \\
   \hline
-  MCMT & 93.1\% & 81.6\% & 93.1\% & 78.7\% \\
-  MSP  & 98.0\% & 91.7\% & 94.5\% & 86.2\% \\
-  SHM  & 94.0\% & 88.5\% & 91.4\% & 82.5\% \\
+  MCMT & 92.9\% & 88.5\% & 89.4\% & 86.3\% \\
+  MSP  & 97.2\% & 93.8\% & 94.7\% & 91.3\% \\
+  SHM  & 94.5\% & 93.4\% & 88.6\% & 84.8\% \\
   \hline
   \end{tabular}
 \end{table}
 
-Prediction error differed among regions
-(\Cref{fig:dfir-results}, panels h--j).
-For all three variables, errors were largest in the seed zones
-along the Cascade crest
-(mean absolute error: MCMT 1.15\textdegree{}C,
-against 0.94 and 1.00\textdegree{}C in coastal and other Cascade zones;
-MSP 78~mm, against 60 and 57~mm; SHM 21, against 15 and 18;
-crest against coastal or Cascade zones, Mann--Whitney $p = 0.01$--$0.06$),
-while coastal and other Cascade zones did not differ ($p \geq 0.46$).
-Trees from the zones at the southern edge of our sample
-(081, 090, 482, 493, 501, and 502; 17 trees)
-were not predicted significantly worse than the others
-(mean absolute error: MCMT 1.46 against 1.00\textdegree{}C,
-MSP 45 against 69~mm, SHM 34 against 19;
-Mann--Whitney $p = 0.16$--$0.44$)\revpoint{1}{3}.
+Prediction error differed among regions for MSP and SHM but not for MCMT
+(Kruskal--Wallis $p = 9 \times 10^{-5}$ for MSP, $0.04$ for SHM, and $0.23$ for MCMT).
+MSP errors were largest in the seed zones along the Cascade crest
+(mean absolute error 78~mm, against 71~mm in coastal and 51~mm in other Cascade zones;
+crest against other Cascade zones, Mann--Whitney $p = 2 \times 10^{-5}$),
+and SHM errors were larger in crest than in coastal zones (21 against 17; $p = 0.02$).
 Within the crest zones, SHM errors were higher in Oregon than in Washington
-(mean absolute error 28 against 14; $p < 10^{-6}$),
-whereas MCMT errors were not (1.24 against 1.04\textdegree{}C; $p = 0.31$). 
+(26 against 15; $p = 3 \times 10^{-7}$) and MSP errors were higher in Washington
+(87 against 71~mm; $p = 0.03$), whereas MCMT errors did not differ
+(1.11 against 1.08\textdegree{}C; $p = 0.65$).
+Trees from the zones at the southern edge of our sample (39 trees)
+were predicted less accurately for MCMT
+(mean absolute error 1.83 against 1.06\textdegree{}C; $p = 5 \times 10^{-5}$)
+and SHM (43 against 19; $p = 3 \times 10^{-7}$),
+but not for MSP (85 against 68~mm; $p = 0.14$)\revpoint{1}{3}.
+Larger errors at the edge of a sample can arise from having fewer nearby training trees
+as well as from weaker local adaptation, and these data cannot separate the two. 
 
 Together, the seed-zone comparisons (\Cref{tab:table1,tab:table2}) show that \ecolocator
 can predict the climate of origin of individual genotypes,
