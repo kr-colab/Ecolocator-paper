@@ -640,7 +640,18 @@ If you applied this method to a species that does not exhibit local adaptation
 (Western Larch - Larix occidentalis - comes to mind) your method would still have SNPs that contribute most to the predfictions.Maybe rephrase?
 \end{point}
 
-\reply{We agree and have rephrased this sentence \revref. It now notes that because attribution scores rank SNPs relative to one another, some SNPs will always rank highest, and that high-attribution SNPs are therefore candidate loci rather than evidence of adaptive differentiation. In a species without local adaptation, we would expect \ecolocator's climate predictions to offer no improvement over geography alone, and it is this comparison, rather than the SHAP ranking, that provides evidence of climate-associated genetic signal beyond geography.}
+\reply{We agree and have rephrased this sentence \revref. 
+It now notes that because attribution scores rank SNPs relative to one another, 
+some SNPs will always rank highest, and that high-attribution SNPs are therefore candidate loci 
+rather than evidence of adaptive differentiation. 
+Evidence of climate-associated genetic signal beyond geography comes instead from tests with a null expectation:
+for loci, the location-corrected GEA, and for predictions, our new climate screen,
+which compares the signal beyond each tree's true location with that of random variables without genetic signal
+(Supplement, \textit{Climate variables for \dfir}).
+In \dfir, the screen found such signal for winter temperature but not for summer moisture.
+In a species without local adaptation, such as the western larch the reviewer mentions,
+we would expect neither test to find it.}
+
 % Reviewer 1 point #17
 \begin{point}{} % strength of local adaptation varies across the range
 Local adaptation is talked about fairly loosely with regards to Douglas-fir,

@@ -110,13 +110,13 @@ Through extensive simulations we demonstrate that
 and that its predicted locations, used to correct a genotype--environment association test for population structure,
 find adaptive loci as well as LFMM2 and better than window-based GEA methods.
 We apply our method to coastal \dfir (\textit{Pseudotsuga menziesii} var. \textit{menziesii}),
-where \ecolocator predicts geographic origin ($R^2=0.75$--$0.83$) and climate of origin
-($R^2=0.52$--$0.72$) under leave-one-out cross-validation.
-Notably, we find that climate predicted directly from genotypes outperforms climate inferred by first
-predicting geographic origin, showing that \ecolocator captures genotype--climate signal
-that cannot be recovered from geography alone.
-Our prediction errors fall within the tolerances used in existing seed-transfer guidelines,
-demonstrating that \ecolocator's predictions are ready for practical application, and our approach is
+where \ecolocator predicts geographic origin ($R^2=0.76$--$0.93$) and climate of origin
+($R^2=0.37$--$0.70$) under leave-one-out cross-validation.
+Climate predicted directly from genotypes is more accurate than climate inferred by first
+predicting geographic origin, and for winter temperature it carries genetic signal
+beyond each tree's location.
+For most trees, our prediction errors fall within the tolerances used in existing seed-transfer guidelines,
+suggesting that \ecolocator's predictions can inform seed-transfer decisions, and our approach is
 readily extendable to other species and conservation contexts.
 
 
@@ -136,7 +136,8 @@ the gold standard for measuring local adaptation, are slow, costly, and infeasib
 many species. In this work, we build on advances in machine learning to predict climate
 of origin directly from genotypes, outperforming predictions based on geography alone.
 In coastal Douglas-fir, a foundation species of western North American forests, these
-predictions are accurate enough to guide seed-transfer decisions today.
+predictions are accurate enough to guide seed-transfer decisions today, 
+and for winter temperature they capture genetic signal beyond geographic location.
 
 %%%%%% Main Text %%%%%%
 
@@ -1181,7 +1182,7 @@ which is valid for positively dependent SNPs, such as SNPs in LD.
 Our empirical dataset consisted of 678 open-pollinated seedlings of
 coastal \dfir (\textit{Pseudotsuga menziesii} var.\ \textit{menziesii})
 each from a different maternal parent sampled across Oregon and Washington\revpoint{2}{1}.
-The maternal parents of these trees were unimproved plus' trees in natural stands,
+The maternal parents of these trees were unimproved `plus' trees in natural stands,
 identified through field observations\revpoint{2}{2}\revpoint{2}{19} 
 as well-adapted to their local environment and exceptional
 for diameter, height, and stem form. 
@@ -1350,7 +1351,6 @@ were subsequently developed after common garden experiments revealed that
 To represent seed zone climate factors (MCMT, MSP, SHM), we used compiled climate factor summaries for 
 first-generation Oregon and Washington seed zones \citep{shalev_zone_2026},
 calculated from 1981--2010 climate normals.
-% TODO (JR): check that shalev_zone_2026 is Shalev et al., Ecosphere (doi:10.1002/ecs2.70570).
 First-generation zones divide each geographic zone into 500-foot elevation bands.
 For our analysis, we kept the first-generation geographic zone boundaries
 (which are widely used in forest management)
@@ -1739,16 +1739,25 @@ whose trees all had elevated missing-genotype rates.
 Label errors, genotype quality, or failed predictions may contribute to these large errors.
 
 Climate is strongly spatially autocorrelated,
-so one might worry that the climate predictions simply ride on the geographic ones.
-If that were the case, predicting location and then looking up its
-climate in ClimateNA would do at least as well as predicting climate directly.
-It does not. Direct estimates from \ecolocator
+so the climate predictions could rest largely on the geographic ones.
+We therefore compared them with a two-step alternative:
+predicting location and then looking up its climate in ClimateNA.
+Direct estimates from \ecolocator
 were more accurate than Location+ClimateNA estimates
 for all three variables (paired Wilcoxon signed-rank test on absolute
 error, $n=678$; MCMT $p=1.1\times10^{-3}$, MSP $p=5.4\times10^{-10}$,
 SHM $p=3.2\times10^{-10}$; \Cref{fig:dfir-results}e--j, \Cref{tab:supptable1}),
-so the model is picking up climate-related signal in the genotypes
-that geography alone does not supply. Among the three modeled climate variables,
+so predicting climate directly is the better way to estimate a tree's climate of origin.
+This comparison alone does not show that the genotypes carry climate signal beyond location,
+because a model that predicts climate directly can average over its uncertainty about location,
+whereas the lookup passes location errors through steep climate gradients.
+Our climate screen tests this directly:
+trained on each variable alone, \ecolocator's predictions of MCMT and other temperature variables
+carried signal beyond each tree's true location above a threshold set by random variables
+(partial $r = 0.13$ for MCMT against 0.10),
+whereas those of MSP and SHM did not (\Cref{tab:dfir-climate-screen}).
+
+Among the three modeled climate variables,
 Mean Cold Month Temperature (MCMT) showed the highest predicted $R^2$ of 0.70, with Mean Summer
 Precipitation (MSP) ($R^2$=0.43) and Summer Heat:Moisture Index (SHM) ($R^2$=0.37)
 showing lower prediction accuracies. This pattern is consistent with
@@ -2055,11 +2064,10 @@ targets, which we discuss in detail below.
 
 SHAP-based feature attribution provides a window
 into which genomic regions drive \ecolocator's predictions. That
-\ecolocator's direct climate predictions outperformed a
-geography-then-ClimateNA lookup in \dfir (see above) already indicates
-that this signal reflects genuine genotype--environment covariance
-rather than geography alone; feature attribution lets us ask which
-loci carry that signal. Our simulation results demonstrate
+In \dfir, the climate screen found genetic signal beyond location for winter temperature (Results);
+feature attribution shows which loci the predictions rest on,
+and the location-corrected GEA asks which of them carry signal beyond location. 
+Our simulation results demonstrate
 that non-neutral variants (the known causal loci in our simulations)\revpoint{2}{16} 
 consistently receive
 higher attribution scores than neutral sites,
