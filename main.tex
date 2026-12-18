@@ -1696,8 +1696,8 @@ Simulations provide a controlled setting to benchmark \ecolocator,
 but the ultimate goal is to evaluate its performance in natural systems
 where demography, gene flow, selection, and management history
 interact in complex ways. To this end,
-we applied \ecolocator to 348 coastal \dfir trees
-sampled across Oregon and Washington (\Cref{fig:dfir-results}, panel f)
+we applied \ecolocator to 678 coastal \dfir trees
+sampled across Oregon and Washington (\Cref{fig:dfir-results}a)
 and genotyped at 18,932 SNPs.
 For each tree we predicted geographic origin along with three climate
 variables (MCMT, SHM, and MSP) known to structure local adaptation in this species,
@@ -1705,22 +1705,19 @@ using leave-one-out cross-validation so that every prediction
 could be compared to a known value.
 
 \begin{figure}[H]
-    \adjustimage{width=1.1\textwidth,center}{figures/dfirresults.pdf}
-    \caption{\dfir case study results. \textbf{Panels a-e.} show true
-    vs. predicted scatterplots across all prediction targets. From left to right,
-    we show Longitude ($R^2$=0.75), Latitude ($R^2$= 0.83), 
-    Mean Cold Month Temperature (MCMT; $R^2$= 0.72), Summer Heat:Moisture Index 
-    (SHM; $R^2$= 0.54), and Mean Summer Precipitation (MSP; $R^2$= 0.52).
-    \textbf{Panels f-g.}
-    both show the sampling range, with \textbf{Panel f.} being the sample locations
-    and \textbf{Panel g.} being the seed zone map, with labels only on the seed 
-    zones containing samples.
-    \textbf{Panels h-j.} show where \ecolocator predictions fall within the 
-    established seed zones, with gray boxes showing the environmental covariate's ranges in a
-    given zone, '$\times$'s' representing the source sample value, and colored dots representing \ecolocator 
-    predictions inside each zone. From left to right, we show MCMT in pink, SHM 
-    in yellow, and MSP in orange. 
-    }
+    \adjustimage{width=1.1\textwidth,center}{figures/fig5_dfir.pdf}
+        \caption{\dfir case study results (678 trees; leave-one-out predictions).
+    \textbf{a}, Sample locations, colored and sized by each tree's geographic error
+    (distance between its true and predicted location).
+    \textbf{b, c}, Predicted against true longitude and latitude.
+    \textbf{d}, Distribution of geographic error (12.5-km bins; dashed line, median 44~km);
+    bar colors match panel a.
+    \textbf{e--g}, \ecolocator's predicted against true mean cold month temperature (MCMT),
+    summer heat:moisture index (SHM), and mean summer precipitation (MSP).
+    \textbf{h--j}, The same for Location+ClimateNA estimates (ClimateNA at \ecolocator's predicted location).
+    Gray bars show each tree's seed-zone band (1st--99th percentile of the band's 1981--2010 climate),
+    drawn at its true value; percentages give the share of predictions within that range (\Cref{tab:table1}).
+    Dashed diagonal lines show 1:1.}
     \label{fig:dfir-results}
 \end{figure}
 
@@ -1728,30 +1725,37 @@ could be compared to a known value.
 \subsubsection*{Prediction accuracy}
 
 \ecolocator predicted source latitudes and longitudes with $R^2$
-values of 0.83 and 0.75, respectively (\Cref{fig:dfir-results}). Combined latitude
-and longitude for each sample gave predicted geographic origins that showed a median error of 51.6km (see \Cref{fig:geo-error}), with
-minimum errors as low as 1.2km and maximum errors as high as 646km. Errors
-greater than 200km appeared as extreme outliers and were not associated with obvious
-geographic (e.g., edge of range; clustered locations) or genetic (e.g., unusual homozygosity)
-attributes. Label errors or failed predictions may contribute to these unusually large errors. 
+values of 0.93 and 0.76, respectively (\Cref{fig:dfir-results}b,c). Combined latitude
+and longitude for each sample gave predicted geographic origins with a median error
+of 44.1~km (\Cref{fig:dfir-results}d), ranging from 1.2 to 286~km;
+66 trees had errors above 100~km and 8 above 200~km.
+Predicted locations tended to be pulled toward the interior of the sampled range
+(Supplementary Fig.~S\_), as expected for a model that shrinks uncertain predictions
+toward the center of its training data.
+% TODO (batch 5): label of the supplementary seed-zone figure (arrows map).
+Trees with more than 2\% missing genotypes were predicted somewhat less accurately
+(median error 59 against 43~km; Mann--Whitney $p = 4 \times 10^{-4}$),
+and five of the eight trees with errors above 200~km came from a single collection
+whose trees all had elevated missing-genotype rates.
+Label errors, genotype quality, or failed predictions may contribute to these large errors.
 
 Climate is strongly spatially autocorrelated,
 so one might worry that the climate predictions simply ride on the geographic ones.
 If that were the case, predicting location and then looking up its
 climate in ClimateNA would do at least as well as predicting climate directly.
 It does not. Direct estimates from \ecolocator
-were more accurate than ClimateNA values at predicted locations
+were more accurate than Location+ClimateNA estimates
 for all three variables (paired Wilcoxon signed-rank test on absolute
-error, $n=348$; MCMT $p=1.1\times10^{-6}$, MSP $p=6.0\times10^{-10}$,
-SHM $p=1.6\times10^{-13}$; \Cref{tab:supptable1}),
+error, $n=678$; MCMT $p=1.1\times10^{-3}$, MSP $p=5.4\times10^{-10}$,
+SHM $p=3.2\times10^{-10}$; \Cref{fig:dfir-results}e--j, \Cref{tab:supptable1}),
 so the model is picking up climate-related signal in the genotypes
 that geography alone does not supply. Among the three modeled climate variables,
-Mean Cold Month Temperature (MCMT) showed the highest predicted $R^2$ of 0.72, with Mean Summer
-Precipitation (MSP) ($R^2$=0.52) and Summer Heat:Moisture Index (SHM) ($R^2$=0.54)
-showing lower and comparable prediction accuracies. This pattern is consistent with
+Mean Cold Month Temperature (MCMT) showed the highest predicted $R^2$ of 0.70, with Mean Summer
+Precipitation (MSP) ($R^2$=0.43) and Summer Heat:Moisture Index (SHM) ($R^2$=0.37)
+showing lower prediction accuracies. This pattern is consistent with
 differences in the spatial scale of each variable's underlying gradient: across our
-sampled trees, MCMT remains spatially autocorrelated out to roughly 150--175~km, whereas
-MSP and SHM decorrelate by around 100--125~km, likely reflecting the influence of local
+sampled trees, MCMT remains spatially autocorrelated out to roughly 150~km, whereas
+MSP and SHM decorrelate by around 75--100~km, likely reflecting the influence of local
 topography (e.g., rain shadows and orographic effects) on precipitation-related variables
 \citep{frankson_oregon_2022}. Because \ecolocator's genomic signal is itself spatially
 structured, climate variables that vary smoothly across the landscape should be easier
@@ -2666,17 +2670,6 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
     \label{fig:downsampling}
 \end{figure}
 
-%%%%%% Supplemental Figure 6 %%%%%%
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.5\textwidth]{figures/suppfig6_geoerror.png}
-    \caption{\textbf{Distribution of geographic prediction errors on \dfir{} data.}
-    A histogram of geographic distance prediction errors in our
-    empirical application of \ecolocator on the \dfir case study data.
-    Distance in kilometers (km) is on the x-axis and count is on the y-axis. 
-    Most errors fall between 0-100km, with others as high as $>$600km.}
-    \label{fig:geo-error}
-\end{figure}
 
 %%%%%% Supplemental Figure 7 %%%%%%
 \begin{figure}[H]
@@ -2782,19 +2775,18 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
   For latitude and longitude, values are \ecolocator's leave-one-out $R^2$, duplicated here for
   reference (ClimateNA does not predict location, hence ``--''). For the three climate variables,
   $R^2$ is shown for \ecolocator's direct climate prediction and for ClimateNA modeled values at
-  \ecolocator's predicted locations, computed for the same 348 individuals from a single leave-one-out
+  \ecolocator's predicted locations, computed for the same 678 individuals from a single leave-one-out
   run; $p$-values are from a paired Wilcoxon signed-rank test on absolute error (direct vs.\
   Location+ClimateNA).}
   \label{tab:supptable1}
   \begin{tabular}{@{}p{6cm}ccc@{}}
   \hline
-  \textbf{Predicted Location and Climate} & \shortstack{\textbf{Geolocation and}\\ \textbf{Climate Prediction}} & \shortstack{\textbf{Geolocation}\\ \textbf{and ClimateNA}} & \textbf{$p$-value} \\
-  \hline
-  Latitude (LAT, \textdegree) & 0.83 & -- & -- \\
-  Longitude (LON, \textdegree) & 0.75 & -- & -- \\
-  Mean Cold Month Temperature (MCMT, \textdegree C) & 0.72 & 0.56 & $1.1\times10^{-6}$ \\
-  Mean Summer Precipitation (MSP, mm) & 0.52 & $-0.005$ & $6.0\times10^{-10}$ \\
-  Summer Heat:Moisture Index (SHM) & 0.54 & 0.005 & $1.6\times10^{-13}$ \\
+  \textbf{Predicted Location and Climate} & \textbf{\ecolocator} & \textbf{Location+ClimateNA} & \textbf{$p$-value} \\  \hline
+  Latitude (LAT, \textdegree) & 0.93 & -- & -- \\
+  Longitude (LON, \textdegree) & 0.76 & -- & -- \\
+  Mean Cold Month Temperature (MCMT, \textdegree C) & 0.70 & 0.54 & $1.1\times10^{-3}$ \\
+  Mean Summer Precipitation (MSP, mm) & 0.43 & $-0.08$ & $5.4\times10^{-10}$ \\
+  Summer Heat:Moisture Index (SHM) & 0.37 & $-0.66$ & $3.2\times10^{-10}$ \\
   \hline
   \end{tabular}
 \end{table}
