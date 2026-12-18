@@ -1387,7 +1387,8 @@ zones touching the Cascade crest on either side
 and the other Cascade zones (400--599),
 and compared absolute errors among these groups with a Kruskal--Wallis test and between 
 pairs of groups with Mann--Whitney tests.
-The crest zones were also split at the Columbia River to compare Washington with Oregon.
+The crest zones were also split at the Columbia River to compare Washington with Oregon,
+in absolute error and in focal-point match rates (Fisher's exact tests).
 Lowland zones west of the Cascades (200--299) and zones east of the crest
 were left out of these regional groups.
 Finally, we compared the zones at the southern edge of our sample
@@ -1841,6 +1842,11 @@ Within the crest zones, SHM errors were higher in Oregon than in Washington
 (26 against 15; $p = 3 \times 10^{-7}$) and MSP errors were higher in Washington
 (87 against 71~mm; $p = 0.03$), whereas MCMT errors did not differ
 (1.11 against 1.08\textdegree{}C; $p = 0.65$).
+Because seed-zone ranges along the Washington crest are wider
+(median 98\% range 4.0 against 3.0\textdegree{}C for MCMT, and about twice as wide for MSP and SHM),
+predictions in the Oregon crest zones fell within the focal-point tolerance less often for all three variables
+(MCMT 87.6\% against 97.3\%, MSP 92.4\% against 99.1\%, SHM 84.8\% against 97.3\%;
+Fisher's exact $p \leq 0.014$).
 Trees from the zones at the southern edge of our sample (39 trees)
 were predicted less accurately for MCMT
 (mean absolute error 1.83 against 1.06\textdegree{}C; $p = 5 \times 10^{-5}$)
@@ -2292,34 +2298,35 @@ by geography-based guidelines alone.
 By comparing \ecolocator predictions to \dfir seed zones,
 these predictions become interpretable in definable management terms.
 For example,
-in the most recently proposed seed zone--elevation bands
-in Oregon and Washington, MCMT varies by about 2.5\textdegree C
-from the 1st to the 99th percentile \citep{shalev_zone_2026}.
-81.6\% of \ecolocator's MCMT predictions
-fell within this climate tolerance of the true value (\Cref{tab:table2}). 
+in the seed zone--elevation bands of our trees, MCMT typically varies by about 2.5\textdegree C
+from the 1st to the 99th percentile \citep{shalev_zone_2026},
+and 88.5\% of \ecolocator's MCMT predictions
+fell within this climate tolerance of the true value (\Cref{tab:table2}).
 Importantly,
 this level of accuracy was achieved with a modestly sized dataset
-of 348 trees and approximately 19,000 SNPs,
+of 678 trees and 18,932 SNPs,
 and without any use of genomic position.
 \ecolocator operates on the genotype matrix alone,
 so neither a contiguous assembly nor an ordered marker map is required---an
 advantage in species whose genomic resources remain incomplete.
-Although additional sampling is not evaluated empirically here, downsampling in
-our simulations (see \Cref{fig:downsampling}) and
+In \dfir, accuracy rose steeply with the number of training trees up to about 430
+and leveled off beyond that (\Cref{fig:dfir-learning-curve}),
+suggesting that more trees from the same range would add little on average.
+Downsampling in our simulations (see \Cref{fig:downsampling}) and
 previous work with Locator suggest that geographic prediction accuracy
 increases with increased sampling density and,
 to a lesser extent,
 increased genomic sampling \citep{battey_predicting_2020}.
-Similar improvements should be possible for \ecolocator,
-particularly in regions where current predictions are limited
-by sparse sampling or rapidly changing environmental gradients.
+Additional sampling may therefore help most
+in regions where current predictions are limited
+by sparse sampling or rapidly changing environmental gradients,
+such as the southern edge of our sample.
 
 At the same time,
 the interpretation of \ecolocator predictions depends on
-the sampling history and biological structure of the material being analysed.
-The \dfir individuals used here were designated as ``plus'' trees,
-meaning they were identified through provenance trials
-or field observations as being particularly well-adapted
+the sampling history and biological structure of the material being analyzed.
+The maternal parents of the \dfir trees used here were ``plus'' trees,
+identified through field observations as particularly well adapted
 to their local environments.
 This selection criterion may strengthen genotype--environment correspondence
 and aid climate prediction,
@@ -2327,12 +2334,12 @@ but it could also overestimate performance relative to
 less-characterized or more heterogeneous samples.
 The spatial distribution of prediction error highlights
 important considerations for applying \ecolocator in complex landscapes.
-For example, the highest prediction errors for MCMT in our dataset
-were concentrated near the eastern crest of the Cascade Range.
-Notably, within this crest-adjacent zone, error was significantly higher
-in the southern Cascades than in the northern Cascades
-(mean $\lvert\text{error}\rvert$ 1.57$^\circ$C vs.\ 1.03$^\circ$C;
-Mann--Whitney $p=2.7\times10^{-4}$), the opposite of what would be expected
+For example, the largest prediction errors for MSP and SHM in our dataset
+were in the seed zones along the crest of the Cascade Range.
+Notably, within these crest zones, predictions in the southern (Oregon) Cascades
+fell within the climate tolerance of their seed zone less often
+than those in the northern (Washington) Cascades for all three variables,
+the opposite of what would be expected
 if steep, complex terrain alone were driving these errors, since the
 northern Cascades are topographically steeper \citep{haugerud2009}. This pattern is
 also counter to an introgression-based explanation. Evidence of
@@ -2350,10 +2357,11 @@ associated with a more recent colonization history could affect
 prediction accuracy. Phylogeographic data cannot yet resolve this:
 range-wide chloroplast and mitochondrial DNA lack the variation
 needed to detect separate glacial refugia within the coastal variety \citep{gugger_phylogeography_2010}.\llabel{phylogeo} 
-Steep elevational gradients and low local
-sampling density near the crest, and positional inaccuracies in older
-Township--Range--Section seed sources, may also contribute
+Steep elevational and precipitation gradients near the crest may also contribute
 to reduced prediction accuracy in this region.
+Imprecise source records are unlikely to explain the higher errors in Oregon,
+as the Oregon crest records are among the most precise in our sample
+(mostly to the quarter-quarter section, about 0.3~km).
 These patterns suggest that prediction errors
 point to biologically meaningful features of the study system,
 including population history,
