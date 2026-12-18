@@ -1187,7 +1187,7 @@ as well-adapted to their local environment and exceptional
 for diameter, height, and stem form. 
 Leaf-derived DNA from individual trees was genotyped using the 58K \dfir
 Axiom Affymetrix SNP array \citep{howe_axiom_2020} in two batches
-(2015, 288 trees; 2025, 390 trees), % TODO (JR): cite batch supp fig
+(2015, 288 trees; 2025, 390 trees; \Cref{fig:dfir-batch}a),
 by the same vendor and with the same genotype-calling workflow.
 Genotype calls were generated in Axiom Analysis Suite (v.5.4)
 using a high-stringency workflow (dQC $\geq$ 0.90, call rate $\geq$ 0.97),
@@ -1201,8 +1201,7 @@ loci and excluding lower-confidence and off-target variants.
 Allele frequencies agreed closely between batches (Pearson $r = 0.997$),
 trees were no more likely to be the genetic neighbors of trees from their own batch
 than their locations predicted,
-and leave-one-out prediction error did not differ between batches,
-% TODO (JR): supp fig once in 
+and leave-one-out prediction error did not differ between batches (\Cref{fig:dfir-batch}), 
 so we analyzed all 678 trees as one dataset.
 No two trees were related at the third degree or closer
 (KING-robust kinship $\leq 0.044$; \citealp{manichaikul_robust_2010}).
@@ -1310,7 +1309,7 @@ We use these positions only to plot attribution scores along the genome (\Cref{f
 they play no role in prediction.
 
 \paragraph{Sample size.}
-To ask how accuracy depends on the number of trees, 
+To understand how accuracy depends on the number of trees, 
 we repeated 10-fold cross-validation three times with different random splits.
 Within each repeat and fold, we put the roughly 610 training trees in random order
 and trained \ecolocator, with the settings above,
@@ -1319,8 +1318,7 @@ on the first 11, 17, 25, 40, 55, 70, 85, or 100\% of them
 each time predicting the same held-out fold.
 Because the subsets are random, they keep the spatial coverage of the full sample on average,
 so the resulting learning curve shows the effect of the number of trees
-at a fixed spatial coverage (Supplement, \textit{Sample size}).
-% TODO (JR): label once the learning-curve figure is in the supplement.
+at a fixed spatial coverage (\Cref{fig:dfir-learning-curve}).
 
 \paragraph{Functional annotation.}
 To characterize the potential biological functions represented
@@ -1359,7 +1357,7 @@ but used climate summaries for 1000-foot rather than 500-foot elevation bands\re
 which allows comparisons to the broader climate
 transfers reflected in experimentally-supported second-generation zones.
 We assigned each tree to its first-generation (1966) seed zone
-by locating its source coordinates on a GIS layer of these zones,
+by locating its source coordinates on a GIS layer of these zones (\Cref{fig:dfir-seedzones-supp}b),
 and to the 1000-foot elevation band that contains its elevation (queried as above).
 % TODO (Rich): source/citation for the digitized 1966 zone map (ODF HistoricSeedZoneForestTree layer).
 For each individual tree, we compared \ecolocator climate predictions to known seed zone climates
@@ -1730,9 +1728,8 @@ and longitude for each sample gave predicted geographic origins with a median er
 of 44.1~km (\Cref{fig:dfir-results}d), ranging from 1.2 to 286~km;
 66 trees had errors above 100~km and 8 above 200~km.
 Predicted locations tended to be pulled toward the interior of the sampled range
-(Supplementary Fig.~S\_), as expected for a model that shrinks uncertain predictions
+(\Cref{fig:dfir-seedzones-supp}a), as expected for a model that shrinks uncertain predictions
 toward the center of its training data.
-% TODO (batch 5): label of the supplementary seed-zone figure (arrows map).
 Trees with more than 2\% missing genotypes were predicted somewhat less accurately
 (median error 59 against 43~km; Mann--Whitney $p = 4 \times 10^{-4}$),
 and five of the eight trees with errors above 200~km came from a single collection
@@ -1776,7 +1773,9 @@ More predictions matched for MSP (87.0\% within the range)
 and SHM (81.4\%; \Cref{tab:table1}).
 For all three variables and both ranges, \ecolocator matched more often
 than Location+ClimateNA estimates
-(MCMT 68.7\%, MSP 77.1\%, and SHM 72.6\% within the range). 
+(MCMT 68.7\%, MSP 77.1\%, and SHM 72.6\% within the range).
+\Cref{fig:dfir-seedzones-supp}c--e shows where the true values and predictions fall within their bands,
+and \Cref{fig:dfir-zone-bands} shows each seed zone and band.
 
 \begin{table}[ht]
   \centering
@@ -1811,7 +1810,7 @@ to the median climate of the source band than the Location+ClimateNA estimates w
 (MCMT 1.07 against 1.29\textdegree{}C, MSP 69 against 87~mm, SHM 24 against 33),
 while the true values lay on average 0.50\textdegree{}C, 48~mm, and 14
 from that median\revpoint{1}{6}.
-% TODO (figures commit): cite the per-tree seed-zone error figure (R1.6) once its label exists.
+\Cref{fig:dfir-zone-error} shows each tree's error against the widths of its band's ranges.
 
 \begin{table}[ht]
   \centering
@@ -2670,6 +2669,88 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
     \label{fig:downsampling}
 \end{figure}
 
+%%%%%% Supplemental Figure: Douglas-fir genotyping batches %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/suppfig_dfir_batch.pdf}
+    \caption{\textbf{The two genotyping batches of the \dfir{} dataset.}
+    \textbf{a}, Sample locations of the 288 trees genotyped in 2015 (blue)
+    and the 390 genotyped in 2025 (orange).
+    \textbf{b, c}, The first four principal components of the genotypes
+    (SNPs called in at least 95\% of the trees of each batch, minor-allele frequency $\geq 0.05$),
+    colored by batch; percentages give the variance explained.
+    Allele frequencies agreed closely (Pearson $r = 0.997$);
+    the share of each tree's 10 nearest genetic neighbors (20 principal components) from its own batch
+    equaled the share among its 10 nearest geographic neighbors (54.7\% for both; paired Wilcoxon $p = 0.75$);
+    and leave-one-out prediction error did not differ between batches
+    (median geographic error 44 against 43~km, Mann--Whitney $p = 0.76$;
+    within seed zones, permutation $p \geq 0.32$ for geographic and climate errors).
+    Batch explained no variation in principal components 1--3 beyond geography;
+    a small batch-associated signal on PC4 (0.3\% of variance) is largely explained
+    by the higher missing-genotype rates of some 2025 trees.}
+    \label{fig:dfir-batch}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir learning curve %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_learning_curve.pdf}
+    \caption{\textbf{\ecolocator{} accuracy on \dfir{} as a function of the number of training trees.}
+    $R^2$ for longitude, latitude, MCMT, SHM, and MSP, and median geographic error,
+    for models trained on random subsets of 66 to 610 trees
+    (10-fold cross-validation repeated three times; each subset contains the smaller ones; Methods, \textit{Sample size}).
+    Points show the mean over the three repeats and shading their range;
+    open circles show the leave-one-out run on all 678 trees (677 training trees).
+    Accuracy rises steeply up to about 430 trees and then levels off.}
+    \label{fig:dfir-learning-curve}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir prediction error and seed zones %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_seedzones.pdf}
+    \caption{\textbf{Prediction error and seed-zone matches for \dfir.}
+    \textbf{a}, Mean displacement of predicted from true locations:
+    trees (gray points) at their true locations and, for each 40-km cell with at least three trees,
+    an arrow from the cell's mean true to its mean predicted location.
+    Arrow length shows the cell's mean displacement and color its mean geographic error
+    (colors as in \Cref{fig:dfir-results}a).
+    Predictions are pulled toward the interior of the sampled range.
+    \textbf{b}, First-generation (1966) seed zones, shaded by the number of sampled trees;
+    numbers label the zones that contain trees.
+    \textbf{c--e}, For MCMT, SHM, and MSP, where each tree's true value (top row),
+    \ecolocator{} prediction (middle), and Location+ClimateNA estimate (bottom) fall
+    relative to the 98\% range (1st--99th percentile; shaded) of the 1981--2010 climate
+    of its source seed zone and 1000-foot elevation band:
+    $-1$ and 1 mark the ends of the range and 0 its midpoint.
+    Percentages give the share of trees within the range (\Cref{tab:table1});
+    black ticks mark medians; values beyond $\pm 4$ are drawn at the axis ends.}
+    \label{fig:dfir-seedzones-supp}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir seed-zone bands %%%%%%
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_zone_bands.pdf}
+    \caption{\textbf{\ecolocator{} climate predictions against the climate of each seed zone and elevation band.}
+    One row per seed zone and 1000-foot elevation band that holds at least one tree, grouped by zone.
+    Gray bars show the band's 1981--2010 climate range (minimum to maximum, light)
+    and 98\% range (1st--99th percentile, dark);
+    $\times$ marks each tree's true value and dots its \ecolocator{} prediction.}
+    \label{fig:dfir-zone-bands}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir seed-zone errors %%%%%%
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_zone_error.pdf}
+    \caption{\textbf{\ecolocator{} prediction error against the climate range of each seed zone and elevation band.}
+    One row per seed zone and 1000-foot elevation band that holds at least one tree.
+    Dots show each tree's absolute error, $|\mathrm{predicted} - \mathrm{true}|$;
+    gray bars show the width of the band's 1981--2010 climate range (light) and 98\% range (dark).
+    A dot within a bar is a focal-point match (\Cref{tab:table2}).}
+    \label{fig:dfir-zone-error}
+\end{figure}
 
 %%%%%% Supplemental Figure 7 %%%%%%
 \begin{figure}[H]
