@@ -1112,7 +1112,7 @@ and the script corrects its $p$-value for the number of SNPs per window.
 The top-candidate method counts the SNPs of a window
 whose empirical $p$-value is in the top 1\% genome-wide,
 and tests for an excess with a binomial test whose expectation is 1\%.
-\citet{booker_wza_2024} analysed allele frequencies of sampled demes.
+\citet{booker_wza_2024} analyzed allele frequencies of sampled demes.
 We ran both methods on the individual genotypes,
 and also on demes:
 squares of $1 \times 1$ units with at least 20 sampled individuals,
@@ -1180,8 +1180,8 @@ which is valid for positively dependent SNPs, such as SNPs in LD.
 \paragraph{Samples and genotyping.}
 Our empirical dataset consisted of 678 open-pollinated seedlings of
 coastal \dfir (\textit{Pseudotsuga menziesii} var.\ \textit{menziesii})
-each from a different maternal parent sampled across Oregon and Washington.
-The maternal parents of these trees were unimproved `plus' trees,
+each from a different maternal parent sampled across Oregon and Washington\revpoint{2}{1}.
+The maternal parents of these trees were unimproved plus' trees in natural stands,
 identified through field observations\revpoint{2}{2}\revpoint{2}{19} 
 as well-adapted to their local environment and exceptional
 for diameter, height, and stem form. 
@@ -1225,6 +1225,8 @@ we chose 1981--2010\revpoint{2}{12} baseline climate normals modeled by
 ClimateNA \citep{mahony_global_2022} at each tree's source latitude and longitude,
 with elevation queried from the USGS Elevation Point Query Service
 through the \texttt{elevatr} R package \citep{hollister_elevatr_2025}.
+Source locations were recorded mostly by township, range, and section;
+all but four are known to within 1.1~km, and those four to within 7~km.
 We focused on three climate variables shown to be significantly
 associated with \dfir growth and local adaptation \citep{stclair_genecology_2005}:
 mean cold month temperature (MCMT), which shows the strongest
@@ -1852,6 +1854,8 @@ were predicted less accurately for MCMT
 (mean absolute error 1.83 against 1.06\textdegree{}C; $p = 5 \times 10^{-5}$)
 and SHM (43 against 19; $p = 3 \times 10^{-7}$),
 but not for MSP (85 against 68~mm; $p = 0.14$)\revpoint{1}{3}.
+These zones lie at the edge of our sample but well within the range of coastal \dfir,
+which extends south into California \citep{hermann_douglas-fir_1990}.
 Larger errors at the edge of a sample can arise from having fewer nearby training trees
 as well as from weaker local adaptation, and these data cannot separate the two. 
 
@@ -2338,7 +2342,7 @@ For example, the largest prediction errors for MSP and SHM in our dataset
 were in the seed zones along the crest of the Cascade Range.
 Notably, within these crest zones, predictions in the southern (Oregon) Cascades
 fell within the climate tolerance of their seed zone less often
-than those in the northern (Washington) Cascades for all three variables,
+than those in the northern (Washington) Cascades for all three variables,\llabel{crest}
 the opposite of what would be expected
 if steep, complex terrain alone were driving these errors, since the
 northern Cascades are topographically steeper \citep{haugerud2009}. This pattern is
