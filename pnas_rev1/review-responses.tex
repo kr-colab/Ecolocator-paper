@@ -336,9 +336,7 @@ we now say so in the Discussion \llname{phylogeo}.
 
 \textit{Choice of environments.} The Methods cite \citet{stclair_genecology_2005}
 for the choice of the three variables, and we now add a screen of all 24 annual
-ClimateNA variables (point \textit{2.6}).}
-% TODO (JR): once the climate-variable supplement is in, point to it here,
-%   e.g. "(Supplement, climate variables; \revreffull{2}{6})".
+ClimateNA variables (Supplement, \textit{Climate variables for \dfir}; \revreffull{2}{6}).}
 
 % Reviewer 1 point #4
 \begin{point}{} % predicting maladaptation; relation to genomic offset
@@ -543,7 +541,20 @@ I've done such a PCA across the coastal and interior range of Doug-fir and there
 In parts of the manuscript there is a tendancy for the authors talk about these variables as if they are independent
 \end{point}
 
-\reply{TODO}
+\reply{At our sample locations, MCMT is nearly uncorrelated with MSP and SHM ($r = 0.07$ and $-0.10$),
+whereas MSP and SHM are strongly correlated ($r = -0.87$).
+We now show the correlations and a PCA of all 24 annual ClimateNA variables
+(Supplement, \textit{Climate variables for \dfir}; \revref).
+As the reviewer found across the range, two axes dominate:
+in our coastal sample, a temperature axis (PC1, 55\% of the variance; MCMT $r = 0.92$)
+and a summer-moisture axis (PC2, 32\%; MSP $r = 0.86$, SHM $r = -0.87$).
+We also trained \ecolocator on PC1 and PC2 directly;
+PC1 carried genetic signal beyond location, PC2 did not.
+We kept the three variables because common-garden studies associate them most strongly
+with growth and local adaptation in \dfir \citep{stclair_genecology_2005},
+they correspond to the selection pressures that seed zones are meant to manage,
+and they are directly interpretable. We now state in the Methods that they represent these two axes,
+and treat MSP and SHM as correlated when interpreting their results.}
 
 % Reviewer 1 point #11
 \begin{point}{} % unpublished reference genome
@@ -711,7 +722,31 @@ It would be more of a test of EcoLocator to assess what climate variables have t
 and then to compare the importance of climate variables with those found as associated with locally adaptive traits in common gardens.
 \end{point}
 
-\reply{TODO}
+\reply{We agree that the choice of variables deserved a test.
+We now screen all 24 annual ClimateNA variables and their two main principal components
+(Supplement, \textit{Climate variables for \dfir}; \revref).
+The variables fall mainly along two axes, temperature and summer moisture,
+with MCMT on the first and MSP and SHM on the second.
+Trained on each variable alone, \ecolocator predicted many of them about equally well,
+but so did random geographic surfaces with no genetic signal,
+so prediction accuracy alone mostly reflects spatial structure.
+What separated the variables was signal beyond the true location:
+only cold-season temperature variables, MCMT among them,
+exceeded the family-wise threshold set by random variables.
+This independently recovers the winter-temperature axis that common gardens identify
+as the strongest correlate of growth and phenology in \dfir \citep{stclair_genecology_2005},
+while the summer-moisture signal could not be separated from location in our sample.
+We now describe this two-step use of \ecolocator for species without common gardens in the Discussion.
+
+On sampling: DNA was extracted from needle tissue of progeny grown from seed of the sampled
+maternal parents, not from seed. The 678 trees come from 670 locations (eight locations contribute two trees),
+each tree from a different maternal parent, and no two trees are related at the third degree or closer
+(Methods, \textit{Samples and genotyping}). 
+Most trees (669 of 678) were sampled for a genetic-diversity survey of woodsrun families,
+and seven came from families in the Seed Source Movement Trial;
+for all of them, the recorded location is that of the maternal parent.
+% TODO (Rich): existing experiment (e.g. the SSMT)? tree ages.
+}
 
 % Reviewer 2 point #7
 \begin{point}{} % compare with Lind et al. 2024 Gradient Forests

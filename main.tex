@@ -1241,8 +1241,7 @@ The 24 annual ClimateNA variables at the source locations are strongly intercorr
 and fall mainly along two axes ---
 a temperature axis, on which MCMT loads strongly,
 and a summer-moisture axis, on which MSP and SHM load
-(Supplement, \textit{Climate variables})\revpoint{2}{6}.
-% TODO (JR): label once the climate-variable supplement is in.
+(\Cref{fig:dfir-screen}a,b)\revpoint{2}{6}\revpoint{1}{10}.
 To characterize the spatial scale over which each climate variable
 varies, we computed a simple spatial correlogram: for each variable,
 we standardized true values across all 678 trees, calculated
@@ -2479,7 +2478,7 @@ consider multiple environmental predictors,
 but not all environmental axes are expected
 to contribute equally to local adaptation.
 Because \ecolocator predicts each environmental target separately,
-variation in prediction accuracy among targets
+variation among targets in prediction accuracy, and especially in the signal beyond location,
 provides information about the strength
 of genotype--environment correspondence along each axis.
 For species with limited ecological or common-garden information,
@@ -2487,11 +2486,26 @@ this could help researchers and managers prioritize
 which environmental variables warrant the greatest consideration
 when designing management strategies,
 seed-transfer guidelines,
-or subsequent experimental studies. The same logic extends to geographic
+or subsequent experimental studies. 
+The same logic extends to geographic
 prediction: poor geographic accuracy can indicate weak population
 structure, high gene flow, or limited spatial signal in the sampled
 genomic data, making prediction accuracy itself a diagnostic signal
 for species that lack common-garden data or prior characterization.
+Our climate screen for \dfir (\Cref{fig:dfir-screen}, \Cref{tab:dfir-climate-screen})
+shows a practical two-step version of this.
+First, examining how candidate variables covary across the sampled locations,
+which requires no genetic data, shows which few axes they represent
+and lets one choose a variable for each.
+Second, training \ecolocator on each candidate and comparing the signal its predictions carry
+beyond what location alone predicts against that of randomly generated variables
+shows which axes are most strongly reflected in the genotypes;
+prediction accuracy alone is not enough, because spatially structured variables
+are predicted well whether or not they reflect local adaptation.
+We chose MCMT, MSP, and SHM from prior common-garden work \citep{stclair_genecology_2005};
+the screen placed them on the two main climate axes
+and found the clearest genetic signal beyond location in cold-season temperature, including MCMT.
+For species without such work, the same screen offers an informed starting point.
 
 Third, the framework could also be extended
 to future climate applications.
@@ -2690,6 +2704,112 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
     by the higher missing-genotype rates of some 2025 trees.}
     \label{fig:dfir-batch}
 \end{figure}
+
+%%%%%% Supplemental text: Douglas-fir climate variables %%%%%%
+\subsection*{Climate variables for \dfir}
+We chose MCMT, MSP, and SHM from literature describing them as important
+for growth and local adaptation in \dfir \citep{stclair_genecology_2005}.
+To see how they relate to the wider set of climate variables at our sample locations,
+we computed the 24 annual ClimateNA variables (1981--2010 normals, at each tree's source location and DEM elevation),
+their pairwise correlations, and a principal component analysis of the standardized variables
+(\Cref{fig:dfir-screen}a,b; \Cref{tab:dfir-climate-screen}).
+The variables are strongly intercorrelated and fall mainly along two axes:
+a temperature axis (PC1, 55\% of the variance), on which MCMT loads strongly ($r = 0.92$),
+and a summer-moisture axis (PC2, 32\%), on which MSP and SHM load ($r = 0.86$ and $-0.87$).
+MCMT is nearly uncorrelated with MSP and SHM at our sites ($r = 0.07$ and $-0.10$),
+whereas MSP and SHM are strongly correlated ($r = -0.87$).
+
+We also trained \ecolocator on each of the 24 variables and on PC1 and PC2 alone
+(network settings of the main analysis, with 5-fold cross-fitting instead of leave-one-out, five random seeds each)
+and asked two questions of each:
+how well the variable is predicted (out-of-fold $R^2$),
+and whether its predictions carry information beyond what the tree's true location predicts.
+For the second, we computed the partial correlation between each tree's out-of-fold prediction and its true value
+after removing the values predicted from location alone
+(a quadratic trend surface, a thin-plate spline, and the mean of the three nearest locations,
+each fitted without the tree's own location).
+We compared both measures with 50 fake variables that contain no genetic signal,
+25 with one random value per location and 25 random geographic surfaces
+(Gaussian random fields with length scales of 40--400~km),
+and set a family-wise 5\% threshold for 26 variables from the maximum over random sets of 26 fake variables
+($r = 0.103$).
+Prediction accuracy alone did not separate the climate variables from geographic structure:
+the random geographic surfaces were predicted with a median $R^2$ of 0.67 (up to 0.89),
+as well as the best climate variables (\Cref{fig:dfir-screen}c).
+Signal beyond the true location did:
+five variables exceeded the family-wise threshold, all of them temperature variables, led by the cold-season ones
+(degree-days below 0\textdegree{}C, MCMT, degree-days below 18\textdegree{}C, mean annual temperature, and PC1),
+whereas MSP, SHM, and the other moisture variables did not.
+The screen thus independently picks out the winter-temperature axis that common gardens associate
+with the timing of budset and growth in \dfir \citep{stclair_genecology_2005},
+while the genetic signal in the summer-moisture variables cannot be separated from location in this sample,
+consistent with their conclusion that summer drought matters less than winter temperature.
+
+%%%%%% Supplemental Figure: Douglas-fir climate variables %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.52\textwidth]{figures/suppfig_dfir_screen_a.pdf}\hfill
+    \includegraphics[width=0.45\textwidth]{figures/suppfig_dfir_screen_b.pdf}\\[6pt]
+    \includegraphics[width=0.8\textwidth]{figures/suppfig_dfir_screen_c.pdf}
+    \caption{\textbf{Climate variables at the \dfir{} source locations and the \ecolocator{} climate screen.}
+    \textbf{a}, Pearson correlations among the 24 annual ClimateNA variables (1981--2010) at the 678 source
+    locations, grouped by type; MCMT, MSP, and SHM in bold.
+    \textbf{b}, Correlation of each variable with the first two principal components of the standardized
+    variables; MCMT (pink), MSP (orange), and SHM (yellow) highlighted.
+    \textbf{c}, \ecolocator{} trained on each variable alone: out-of-fold $R^2$ (5-fold cross-fitting)
+    against the signal beyond the true location (partial correlation of the prediction with the true value
+    after removing location-only predictions), mean $\pm$ SD over five seeds.
+    Gray symbols show fake variables without genetic signal (random geographic surfaces, $\times$;
+    random values per location, $+$). Dashed line: family-wise 5\% threshold for 26 variables.}
+    \label{fig:dfir-screen}
+\end{figure}
+
+%%%%%% Supplemental Table: Douglas-fir climate-variable screen %%%%%%
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{The 24 annual ClimateNA variables and the \ecolocator{} climate screen (678 \dfir{} trees).}
+  $r$ PC1, $r$ PC2: correlation with the first two principal components of the standardized variables.
+  $R^2$: out-of-fold prediction accuracy of \ecolocator{} trained on the variable alone (mean of five seeds).
+  $r_{\mathrm{beyond}}$: partial correlation of the prediction with the true value beyond the tree's true
+  location (mean of five seeds); $^{*}$ above the family-wise 5\% threshold for 26 variables (0.103).
+  $p$: share of the 50 fake variables at or above $r_{\mathrm{beyond}}$, counting the variable itself
+  (minimum $1/51 = 0.020$).}
+  \label{tab:dfir-climate-screen}
+  \begin{tabular}{@{}lp{6.2cm}rrrrr@{}}
+  \hline
+  Variable & Description & $r$ PC1 & $r$ PC2 & $R^2$ & $r_{\mathrm{beyond}}$ & $p$ \\
+  \hline
+  MAT & Mean annual temperature (\textdegree{}C) & 0.99 & 0.11 & 0.60 & 0.118$^{*}$ & 0.020 \\
+  MWMT & Mean warmest month temperature (\textdegree{}C) & 0.83 & $-$0.41 & 0.38 & 0.029 & 0.314 \\
+  \textbf{MCMT} & Mean coldest month temperature (\textdegree{}C) & 0.92 & 0.33 & 0.71 & 0.130$^{*}$ & 0.020 \\
+  TD & Continentality (MWMT $-$ MCMT) (\textdegree{}C) & $-$0.54 & $-$0.69 & 0.55 & $-$0.003 & 0.549 \\
+  EMT & Extreme minimum temperature over 30 years (\textdegree{}C) & 0.88 & 0.43 & 0.65 & 0.088 & 0.059 \\
+  EXT & Extreme maximum temperature over 30 years (\textdegree{}C) & 0.74 & $-$0.56 & 0.42 & $-$0.007 & 0.608 \\
+  DD\_0 & Degree-days below 0 \textdegree{}C (chilling) (degree-days) & $-$0.90 & $-$0.32 & 0.71 & 0.145$^{*}$ & 0.020 \\
+  DD5 & Degree-days above 5 \textdegree{}C (growing) (degree-days) & 0.99 & $-$0.04 & 0.53 & 0.096 & 0.039 \\
+  DD\_18 & Degree-days below 18 \textdegree{}C (heating) (degree-days) & $-$0.98 & $-$0.16 & 0.62 & 0.121$^{*}$ & 0.020 \\
+  DD18 & Degree-days above 18 \textdegree{}C (cooling) (degree-days) & 0.83 & $-$0.40 & 0.41 & 0.030 & 0.314 \\
+  DD1040 & Degree-days above 10 \textdegree{}C and below 40 \textdegree{}C (degree-days) & 0.96 & $-$0.19 & 0.47 & 0.072 & 0.098 \\
+  NFFD & Number of frost-free days (days) & 0.90 & 0.41 & 0.59 & 0.097 & 0.039 \\
+  FFP & Frost-free period (days) & 0.85 & 0.43 & 0.53 & 0.053 & 0.176 \\
+  bFFP & Day of year the frost-free period begins (day) & $-$0.83 & $-$0.42 & 0.49 & 0.075 & 0.098 \\
+  eFFP & Day of year the frost-free period ends (day) & 0.86 & 0.42 & 0.55 & 0.024 & 0.353 \\
+  MAP & Mean annual precipitation (mm) & $-$0.08 & 0.89 & 0.25 & $-$0.045 & 0.882 \\
+  \textbf{MSP} & Mean summer (May--Sep) precipitation (mm) & $-$0.19 & 0.86 & 0.43 & $-$0.022 & 0.784 \\
+  PAS & Precipitation as snow (mm) & $-$0.90 & 0.06 & 0.47 & 0.084 & 0.078 \\
+  AHM & Annual heat:moisture index, (MAT + 10) / (MAP / 1000) & 0.26 & $-$0.86 & 0.27 & $-$0.046 & 0.882 \\
+  \textbf{SHM} & Summer heat:moisture index, MWMT / (MSP / 1000) & 0.22 & $-$0.87 & 0.38 & $-$0.052 & 0.882 \\
+  Eref & Hargreaves reference evaporation (mm) & 0.81 & $-$0.44 & 0.63 & 0.025 & 0.333 \\
+  CMD & Hargreaves climatic moisture deficit (mm) & 0.39 & $-$0.89 & 0.52 & $-$0.058 & 0.922 \\
+  CMI & Hogg's climate moisture index (mm) & $-$0.21 & 0.90 & 0.28 & $-$0.051 & 0.882 \\
+  RH & Mean annual relative humidity (\%) & $-$0.17 & 0.80 & 0.37 & $-$0.077 & 0.980 \\
+  PC1 & Principal component 1 of the 24 standardized variables (55.3\% of variance) & -- & -- & 0.60 & 0.106$^{*}$ & 0.020 \\
+  PC2 & Principal component 2 of the 24 standardized variables (32.3\% of variance) & -- & -- & 0.44 & $-$0.080 & 0.980 \\
+  \hline
+  \end{tabular}
+\end{table}
+
 
 %%%%%% Supplemental Figure: Douglas-fir learning curve %%%%%%
 \begin{figure}[H]
