@@ -110,13 +110,13 @@ Through extensive simulations we demonstrate that
 and that its predicted locations, used to correct a genotype--environment association test for population structure,
 find adaptive loci as well as LFMM2 and better than window-based GEA methods.
 We apply our method to coastal \dfir (\textit{Pseudotsuga menziesii} var. \textit{menziesii}),
-where \ecolocator predicts geographic origin ($R^2=0.75$--$0.83$) and climate of origin
-($R^2=0.52$--$0.72$) under leave-one-out cross-validation.
-Notably, we find that climate predicted directly from genotypes outperforms climate inferred by first
-predicting geographic origin, showing that \ecolocator captures genotype--climate signal
-that cannot be recovered from geography alone.
-Our prediction errors fall within the tolerances used in existing seed-transfer guidelines,
-demonstrating that \ecolocator's predictions are ready for practical application, and our approach is
+where \ecolocator predicts geographic origin ($R^2=0.76$--$0.93$) and climate of origin
+($R^2=0.37$--$0.70$) under leave-one-out cross-validation.
+Climate predicted directly from genotypes is more accurate than climate inferred by first
+predicting geographic origin, and for winter temperature it carries genetic signal
+beyond each tree's location.
+For most trees, our prediction errors fall within the tolerances used in existing seed-transfer guidelines,
+suggesting that \ecolocator's predictions can inform seed-transfer decisions, and our approach is
 readily extendable to other species and conservation contexts.
 
 
@@ -136,7 +136,8 @@ the gold standard for measuring local adaptation, are slow, costly, and infeasib
 many species. In this work, we build on advances in machine learning to predict climate
 of origin directly from genotypes, outperforming predictions based on geography alone.
 In coastal Douglas-fir, a foundation species of western North American forests, these
-predictions are accurate enough to guide seed-transfer decisions today.
+predictions are accurate enough to guide seed-transfer decisions today, 
+and for winter temperature they capture genetic signal beyond geographic location.
 
 %%%%%% Main Text %%%%%%
 
@@ -431,8 +432,8 @@ where an individual comes from,
 and the environment it is adapted to (\Cref{fig:architecture}).\llabel{arch}
 It does this with two routes.
 The location route is a neural network, as in \texttt{Locator} \citep{battey_predicting_2020}:
-the standardized genotypes pass through four hidden layers
-of 128 units with ELU activations,
+the standardized genotypes pass through ten hidden layers
+of 256 units with ELU activations,
 and a final linear layer gives the coordinates $(x, y)$.
 During training, dropout randomly sets a fraction of the values to zero
 (0.1 of the genotypes and 0.25 of the units after each hidden layer),
@@ -1112,13 +1113,17 @@ and the script corrects its $p$-value for the number of SNPs per window.
 The top-candidate method counts the SNPs of a window
 whose empirical $p$-value is in the top 1\% genome-wide,
 and tests for an excess with a binomial test whose expectation is 1\%.
-\citet{booker_wza_2024} analysed allele frequencies of sampled demes.
+\citet{booker_wza_2024} analyzed allele frequencies of sampled demes.
 We ran both methods on the individual genotypes,
 and also on demes:
 squares of $1 \times 1$ units with at least 20 sampled individuals,
 20 individuals drawn from each,
 with Kendall's $\tau_b$ between the allele frequency of the deme
 and its mean optimum.
+
+% TODO (simulations PR): say how EcoLocator was run on the simulations: 5-fold cross-fitting
+%   and a 4 x 128 trunk (faster, with no gain from 10 x 256 on the simulated data);
+%   the 10 x 256 default suits empirical data, where SNPs far outnumber samples.
 
 \paragraph{Attribution.}
 The attribution score of a SNP is the mean $|\mathrm{SHAP}|$
@@ -1178,25 +1183,36 @@ which is valid for positively dependent SNPs, such as SNPs in LD.
 \subsection{Empirical application to coastal \dfir}
 
 \paragraph{Samples and genotyping.}
-Our empirical dataset consisted of open-pollinated seedlings from
-348 unrelated coastal \dfir
-(\textit{Pseudotsuga menziesii} var.\ \textit{menziesii}) trees
-sampled across Oregon and Washington.
-The maternal parents of these trees were woodsrun (unimproved) `plus' trees,
-identified through field observations as well-adapted to their local environment and exceptional
-for diameter, height, and stem form. Leaf-derived DNA from individual trees was genotyped using the 58K \dfir
-Axiom Affymetrix SNP array \citep{howe_axiom_2020}.
+Our empirical dataset consisted of 678 open-pollinated seedlings of
+coastal \dfir (\textit{Pseudotsuga menziesii} var.\ \textit{menziesii})
+each from a different maternal parent sampled across Oregon and Washington\revpoint{2}{1}.
+The maternal parents of these trees were unimproved `plus' trees in natural stands,
+identified through field observations\revpoint{2}{2}\revpoint{2}{19} 
+as well-adapted to their local environment and exceptional
+for diameter, height, and stem form. 
+Leaf-derived DNA from individual trees was genotyped using the 58K \dfir
+Axiom Affymetrix SNP array \citep{howe_axiom_2020} in two batches
+(2015, 288 trees; 2025, 390 trees; \Cref{fig:dfir-batch}a),
+by the same vendor and with the same genotype-calling workflow.
 Genotype calls were generated in Axiom Analysis Suite (v.5.4)
 using a high-stringency workflow (dQC $\geq$ 0.90, call rate $\geq$ 0.97),
 supplemented by a secondary workflow for samples of slightly lower quality
 (dQC > 0.82, call rate $\geq$ 0.90).
-We restricted analysis to SNPs classified as PolyHighResolution ---
+% TODO (Rich): confirm software version and thresholds for the 2025 batch.
+We restricted analysis to SNPs classified as PolyHighResolution in both batches ---
 Axiom's designation for markers with clearly resolved,
-high-confidence biallelic genotype clusters --- yielding 18,732
+high-confidence biallelic genotype clusters --- yielding 18,932
 loci and excluding lower-confidence and off-target variants.
-Within this marker set, missing genotype rates ranged from approximately 
-0.15\% to 9.85\% across samples and were resolved using the 
-imputation procedure described above.
+Allele frequencies agreed closely between batches (Pearson $r = 0.997$),
+trees were no more likely to be the genetic neighbors of trees from their own batch
+than their locations predicted,
+and leave-one-out prediction error did not differ between batches (\Cref{fig:dfir-batch}), 
+so we analyzed all 678 trees as one dataset.
+No two trees were related at the third degree or closer
+(KING-robust kinship $\leq 0.044$; \citealp{manichaikul_robust_2010}).
+Missing genotype rates ranged from 0.15\% to 8.7\% across samples
+(higher on average in the 2025 batch, reflecting DNA quality)
+and were resolved using the imputation procedure described above.
 The \dfir genome is large and incompletely
 assembled ($\sim$16 Gb; \citealp{neale_douglas-fir_2017}),
 currently being established by re-sequencing and re-assembly (Amanda de la Torre, pers. comm.). 
@@ -1210,23 +1226,32 @@ seedlings.
 
 \paragraph{Climate variables.}
 To represent source climates,
-we chose 1971--2000\revpoint{2}{12} baseline climate normals modeled by
-ClimateNA \citep{mahony_global_2022} using source latitude, longitude, and elevation.
+we chose 1981--2010\revpoint{2}{12} baseline climate normals modeled by
+ClimateNA \citep{mahony_global_2022} at each tree's source latitude and longitude,
+with elevation queried from the USGS Elevation Point Query Service
+through the \texttt{elevatr} R package \citep{hollister_elevatr_2025}.
+Source locations were recorded mostly by township, range, and section;
+all but four are known to within 1.1~km, and those four to within 7~km.
 We focused on three climate variables shown to be significantly
 associated with \dfir growth and local adaptation \citep{stclair_genecology_2005}:
-mean cold month temperature (MCMT), which shows the strongest
+mean coldest month temperature (MCMT), which shows the strongest
 associations with the timing of summer budset and annual height
 increment; and Summer Heat:Moisture Index (SHM) and mean summer
 precipitation (MSP; May--September precipitation),
 both of which show the strongest associations with
 the timing of spring bud break and the magnitude of stem taper.
-These variables capture the primary axes of climate variation
-across the species' range and correspond directly to the selection
+These variables correspond directly to the selection
 pressures (e.g., winter cold temperatures; aridity) that are
-managed and mitigated by USFS seed zones.
+managed and mitigated by USFS seed zones,
+and they represent the main axes of climate variation across our sample.
+The 24 annual ClimateNA variables at the source locations are strongly intercorrelated
+and fall mainly along two axes ---
+a temperature axis, on which MCMT loads strongly,
+and a summer-moisture axis, on which MSP and SHM load
+(\Cref{fig:dfir-screen}a,b)\revpoint{2}{6}\revpoint{1}{10}.
 To characterize the spatial scale over which each climate variable
 varies, we computed a simple spatial correlogram: for each variable,
-we standardized true values across all 348 sampled trees, calculated
+we standardized true values across all 678 trees, calculated
 the product of standardized values for every pair of trees, and
 averaged these products within geographic distance bins. We report
 the approximate distance at which this average first falls below 0.1
@@ -1237,33 +1262,69 @@ Prior to model training,
 we applied the preprocessing steps described above,
 and geographic coordinates and environmental covariates
 were centered and scaled.
-We trained \ecolocator on this dataset
-using leave-one-out cross-validation,
+We trained \ecolocator on this dataset with the default settings described above
+and evaluated it by leave-one-out cross-validation,
+refitting the whole model, including its choice of score penalty, for each held-out tree,
 enabling direct comparison between
 each individual's predicted and known
 geographic coordinates and climate values.
 We also wanted to know whether the climate predictions
 contain information that the geographic predictions do not.
-For this we took each predicted location, looked up its climate in ClimateNA,
-and compared the accuracy of these indirect estimates
-to the climate values \ecolocator predicted directly.
-SHAP values were summarized across leave-one-out
-folds by calculating the mean absolute attribution
-for each of the 18,732 SNPs separately for latitude, longitude,
-MCMT, MSP, and SHM. For each prediction target,
-we retained the 179 highest-attribution SNPs,
-approximately the top 1\% of the ranked SHAP distribution,
-as candidate loci for downstream comparison and biological interpretation.
-This threshold was used for prioritization rather than as a test of
-statistical significance. We then compared pairwise overlap
-among the five target-specific SNP sets to determine the extent
-to which geographic and climatic predictions relied on shared genomic features.
+For this we took each predicted location,
+queried its elevation in the same way as for the source locations
+(four predicted locations fell in Puget Sound or the Strait of Juan de Fuca
+and were given an elevation of 0~m),
+and looked up its 1981--2010 climate normals in ClimateNA
+(\texttt{ClimateNAr} 3.2.0; \citealp{wang_climatenar_2025}).
+We then compared the accuracy of these indirect estimates
+(hereafter Location+ClimateNA)
+with the climate values \ecolocator predicted directly,
+using a two-sided paired Wilcoxon signed-rank test
+on absolute error ($n = 678$).
+As with the predictions, each tree's SHAP values (Methods, \textit{Feature attribution})
+came from the model that had not seen that tree.
+We averaged absolute SHAP values over the 348 trees,
+giving each of the 18,932 SNPs a score for each of the five targets
+(longitude, latitude, MCMT, MSP, and SHM).
+For each of the three climate variables, we also scored the two parts of its attribution separately:
+the part through the SNP's polygenic score
+and the part through the predicted location.
+For each of these scores, we retained the 179 highest-scoring SNPs
+(approximately the top 1\%)
+as candidate loci for comparison and biological interpretation;
+this threshold was used for prioritization rather than as a test of
+statistical significance.
+We then compared pairwise overlap among these SNP sets 
+(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap}) % TODO (GEA PR): add tab:dfir-path-overlap back once the table exists.
+to determine the extent to which geographic and climatic predictions,
+and the two parts of each climate prediction,
+relied on shared genomic features.
+We also ran the location-corrected GEA (Methods, \textit{Location-corrected GEA})
+for MCMT, MSP, and SHM,
+with each tree's predicted location as the structure covariate,
+three knots per axis (the most that 348 trees allow at ten trees per spline term),
+and SNPs with a minor-allele frequency of at least 0.05 (16,850 SNPs).
+% TODO (GEA PR): update the SHAP / top-set / GEA sentences below to the 678-tree run
+%   (top 1% = 189 SNPs; knots; MAF >= 0.05 SNP count).
 As a supplemental analysis, we aligned array probe sequences to a recent
 draft assembly (DFv5.29) and, restricting to primary,
 high-confidence alignments (MAPQ $\geq$ 30), recovered approximate
-chromosomal positions for a subset of the genotyped SNPs.
-We use these positions only to plot attribution scores along the genome;
+chromosomal positions for 17,833 of the 18,932 SNPs.
+We use these positions only to plot attribution scores along the genome (\Cref{fig:shap-manhattan-dfir});
+% TODO (figures commit): also cite the by-path Manhattan figure once its label exists.
 they play no role in prediction.
+
+\paragraph{Sample size.}
+To understand how accuracy depends on the number of trees, 
+we repeated 10-fold cross-validation three times with different random splits.
+Within each repeat and fold, we put the roughly 610 training trees in random order
+and trained \ecolocator, with the settings above,
+on the first 11, 17, 25, 40, 55, 70, 85, or 100\% of them
+(66 to 610 trees; each subset contains the smaller ones),
+each time predicting the same held-out fold.
+Because the subsets are random, they keep the spatial coverage of the full sample on average,
+so the resulting learning curve shows the effect of the number of trees
+at a fixed spatial coverage (\Cref{fig:dfir-learning-curve}).
 
 \paragraph{Functional annotation.}
 To characterize the potential biological functions represented
@@ -1292,33 +1353,52 @@ cold temperatures. `Second-generation' zones \citep{randall_forest_1996, randall
 were subsequently developed after common garden experiments revealed that
 \dfir populations show broader climate tolerance than is reflected in first-generation zones.
 To represent seed zone climate factors (MCMT, MSP, SHM), we used compiled climate factor summaries for 
-first-generation Oregon and Washington seed zones \citep{shalev_zone_2026}.
+first-generation Oregon and Washington seed zones \citep{shalev_zone_2026},
+calculated from 1981--2010 climate normals.
 First-generation zones divide each geographic zone into 500-foot elevation bands.
 For our analysis, we kept the first-generation geographic zone boundaries
 (which are widely used in forest management)
 but used climate summaries for 1000-foot rather than 500-foot elevation bands\revpoint{2}{13},
 which allows comparisons to the broader climate
 transfers reflected in experimentally-supported second-generation zones.
+We assigned each tree to its first-generation (1966) seed zone
+by locating its source coordinates on a GIS layer of these zones (\Cref{fig:dfir-seedzones-supp}b),
+and to the 1000-foot elevation band that contains its elevation (queried as above).
+% TODO (Rich): source/citation for the digitized 1966 zone map (ODF HistoricSeedZoneForestTree layer).
 For each individual tree, we compared \ecolocator climate predictions to known seed zone climates
 using two approaches:
 (a) a ``fixed-zone'' approach where map-based seed zones were treated as fixed constraints; and
 (b) a ``focal point'' approach where the climate range of the local seed zone was used
 to define the maximum acceptable climate transfer.
 With the fixed-zone approach, a climate prediction is considered a ``match'' if it falls within
-the percentile-defined range of the source seed zone and elevation band. This map-based
+the climate range of the source seed zone and elevation band. This map-based
 approach can lead to non-matches when predictions are nearly identical to true values
 due to the arbitrary nature of fixed map boundaries.
 With the focal point approach, the difference between the predicted
-and true climate values is compared to the range of climate variation within the source seed
-zone. For example, if a source seed zone--elevation band shows a
-MCMT 100th percentile range of 2\textdegree{}C, an \ecolocator MCMT prediction
+and true climate values is compared to the width of that range.
+For example, if a source seed zone--elevation band shows an
+MCMT range of 2\textdegree{}C, an \ecolocator MCMT prediction
 within 2\textdegree{}C of the true value falls inside the range of allowable transfers
 and is considered a ``match''.
-In both cases we compared predicted values to the 100th percentile range
-(defined by the minimum and maximum values)
-and the 98th percentile range (defined by the 1st and 99th percentile values).
-The indirect location plus ClimateNA estimates were scored the same way.
-
+In both cases we used the full range of the band
+(its minimum to maximum)
+and its 98\% range (its 1st to 99th percentile).
+We also measured each prediction's distance from the median climate of its source band.
+The Location+ClimateNA estimates were scored the same way.\revpoint{1}{12}
+To compare regions, we grouped seed zones by their number and location:
+coastal zones (numbered below 100),
+zones touching the Cascade crest on either side
+(402, 403, 411, 412, 451, 452, 462, 472, 473, 482, 493, 501,
+631, 641, 652, 653, 661, 662, and 675),
+and the other Cascade zones (400--599),
+and compared absolute errors among these groups with a Kruskal--Wallis test and between 
+pairs of groups with Mann--Whitney tests.
+The crest zones were also split at the Columbia River to compare Washington with Oregon,
+in absolute error and in focal-point match rates (Fisher's exact tests).
+Lowland zones west of the Cascades (200--299, except 232) and zones east of the crest (232, 621, 622, 671, 681, 701, and 721)
+were left out of these regional groups.
+Finally, we compared the zones at the southern edge of our sample
+(081, 082, 090, 502, 511, 512, 701, and 721) with all other zones.
 
 \section{Results}
 
@@ -1620,31 +1700,28 @@ Simulations provide a controlled setting to benchmark \ecolocator,
 but the ultimate goal is to evaluate its performance in natural systems
 where demography, gene flow, selection, and management history
 interact in complex ways. To this end,
-we applied \ecolocator to 348 coastal \dfir trees
-sampled across Oregon and Washington (\Cref{fig:dfir-results}, panel f)
-and genotyped at 18,732 SNPs.
+we applied \ecolocator to 678 coastal \dfir trees
+sampled across Oregon and Washington (\Cref{fig:dfir-results}a)
+and genotyped at 18,932 SNPs.
 For each tree we predicted geographic origin along with three climate
 variables (MCMT, SHM, and MSP) known to structure local adaptation in this species,
 using leave-one-out cross-validation so that every prediction
 could be compared to a known value.
 
 \begin{figure}[H]
-    \adjustimage{width=1.1\textwidth,center}{figures/dfirresults.pdf}
-    \caption{\dfir case study results. \textbf{Panels a-e.} show true
-    vs. predicted scatterplots across all prediction targets. From left to right,
-    we show Longitude ($R^2$=0.75), Latitude ($R^2$= 0.83), 
-    Mean Cold Month Temperature (MCMT; $R^2$= 0.72), Summer Heat:Moisture Index 
-    (SHM; $R^2$= 0.54), and Mean Summer Precipitation (MSP; $R^2$= 0.52).
-    \textbf{Panels f-g.}
-    both show the sampling range, with \textbf{Panel f.} being the sample locations
-    and \textbf{Panel g.} being the seed zone map, with labels only on the seed 
-    zones containing samples.
-    \textbf{Panels h-j.} show where \ecolocator predictions fall within the 
-    established seed zones, with gray boxes showing the environmental covariate's ranges in a
-    given zone, '$\times$'s' representing the source sample value, and colored dots representing \ecolocator 
-    predictions inside each zone. From left to right, we show MCMT in pink, SHM 
-    in yellow, and MSP in orange. 
-    }
+    \adjustimage{width=1.1\textwidth,center}{figures/fig5_dfir.pdf}
+        \caption{\dfir case study results (678 trees; leave-one-out predictions).
+    \textbf{a}, Sample locations, colored and sized by each tree's geographic error
+    (distance between its true and predicted location).
+    \textbf{b, c}, Predicted against true longitude and latitude.
+    \textbf{d}, Distribution of geographic error (12.5-km bins; dashed line, median 44~km);
+    bar colors match panel a.
+    \textbf{e--g}, \ecolocator's predicted against true mean coldest month temperature (MCMT),
+    summer heat:moisture index (SHM), and mean summer precipitation (MSP).
+    \textbf{h--j}, The same for Location+ClimateNA estimates (ClimateNA at \ecolocator's predicted location).
+    Gray bars show each tree's seed-zone band (1st--99th percentile of the band's 1981--2010 climate),
+    drawn at its true value; percentages give the share of predictions within that range (\Cref{tab:table1}).
+    Dashed diagonal lines show 1:1.}
     \label{fig:dfir-results}
 \end{figure}
 
@@ -1652,30 +1729,45 @@ could be compared to a known value.
 \subsubsection*{Prediction accuracy}
 
 \ecolocator predicted source latitudes and longitudes with $R^2$
-values of 0.83 and 0.75, respectively (\Cref{fig:dfir-results}). Combined latitude
-and longitude for each sample gave predicted geographic origins that showed a median error of 51.6km (see \Cref{fig:geo-error}), with
-minimum errors as low as 1.2km and maximum errors as high as 646km. Errors
-greater than 200km appeared as extreme outliers and were not associated with obvious
-geographic (e.g., edge of range; clustered locations) or genetic (e.g., unusual homozygosity)
-attributes. Label errors or failed predictions may contribute to these unusually large errors. 
+values of 0.93 and 0.76, respectively (\Cref{fig:dfir-results}b,c). Combined latitude
+and longitude for each sample gave predicted geographic origins with a median error
+of 44.1~km (\Cref{fig:dfir-results}d), ranging from 1.2 to 286~km;
+66 trees had errors above 100~km and 8 above 200~km.
+Predicted locations tended to be pulled toward the interior of the sampled range
+(\Cref{fig:dfir-seedzones-supp}a), as expected for a model that shrinks uncertain predictions
+toward the center of its training data.
+Trees with more than 2\% missing genotypes were predicted somewhat less accurately
+(median error 59 against 43~km; Mann--Whitney $p = 4 \times 10^{-4}$),
+and five of the eight trees with errors above 200~km came from a single collection
+whose trees all had elevated missing-genotype rates.
+Label errors, genotype quality, or failed predictions may contribute to these large errors.
 
 Climate is strongly spatially autocorrelated,
-so one might worry that the climate predictions simply ride on the geographic ones.
-If that were the case, predicting location and then looking up its
-climate in ClimateNA would do at least as well as predicting climate directly.
-It does not. Direct estimates from \ecolocator
-were more accurate than ClimateNA values at predicted locations
+so the climate predictions could rest largely on the geographic ones.
+We therefore compared them with a two-step alternative:
+predicting location and then looking up its climate in ClimateNA.
+Direct estimates from \ecolocator
+were more accurate than Location+ClimateNA estimates
 for all three variables (paired Wilcoxon signed-rank test on absolute
-error, $n=348$; MCMT $p=1.1\times10^{-6}$, MSP $p=6.0\times10^{-10}$,
-SHM $p=1.6\times10^{-13}$; \Cref{tab:supptable1}),
-so the model is picking up climate-related signal in the genotypes
-that geography alone does not supply. Among the three modeled climate variables,
-Mean Cold Month Temperature (MCMT) showed the highest predicted $R^2$ of 0.72, with Mean Summer
-Precipitation (MSP) ($R^2$=0.52) and Summer Heat:Moisture Index (SHM) ($R^2$=0.54)
-showing lower and comparable prediction accuracies. This pattern is consistent with
+error, $n=678$; MCMT $p=1.1\times10^{-3}$, MSP $p=5.4\times10^{-10}$,
+SHM $p=3.2\times10^{-10}$; \Cref{fig:dfir-results}e--j, \Cref{tab:supptable1}),
+so predicting climate directly is the better way to estimate a tree's climate of origin.
+This comparison alone does not show that the genotypes carry climate signal beyond location,
+because a model that predicts climate directly can average over its uncertainty about location,
+whereas the lookup passes location errors through steep climate gradients.
+Our climate screen tests this directly:
+trained on each variable alone, \ecolocator's predictions of MCMT and other temperature variables
+carried signal beyond each tree's true location above a threshold set by random variables
+(partial $r = 0.13$ for MCMT against 0.10),
+whereas those of MSP and SHM did not (\Cref{tab:dfir-climate-screen}).
+
+Among the three modeled climate variables,
+Mean Coldest Month Temperature (MCMT) showed the highest predicted $R^2$ of 0.70, with Mean Summer
+Precipitation (MSP) ($R^2$=0.43) and Summer Heat:Moisture Index (SHM) ($R^2$=0.37)
+showing lower prediction accuracies. This pattern is consistent with
 differences in the spatial scale of each variable's underlying gradient: across our
-sampled trees, MCMT remains spatially autocorrelated out to roughly 150--175~km, whereas
-MSP and SHM decorrelate by around 100--125~km, likely reflecting the influence of local
+sampled trees, MCMT remains spatially autocorrelated out to roughly 150~km, whereas
+MSP and SHM decorrelate by around 75--100~km, likely reflecting the influence of local
 topography (e.g., rain shadows and orographic effects) on precipitation-related variables
 \citep{frankson_oregon_2022}. Because \ecolocator's genomic signal is itself spatially
 structured, climate variables that vary smoothly across the landscape should be easier
@@ -1686,79 +1778,110 @@ to predict from that structure than variables that vary sharply over short dista
 
 To assess whether \ecolocator's prediction errors
 are biologically meaningful,
-we compared \ecolocator-predicted values to the climate ranges
-within USFS seed zone--elevation bands,
-using the fixed-zone and focal point criteria described in Methods.
-Using the fixed-zone approach, we find that 66.1\%
-of the MCMT predictions fall within seed zone--elevation band 100th 
-percentile ranges, and that the number of matches drops to 49.7\% of predictions when using the 
-98th percentile range. The proportion of matches is higher for MSP (86.2\% for the 
-100th percentile range) and SHM (87.6\% for the 100th percentile range) (\Cref{tab:table1}). 
-These values are all larger than those estimated using ClimateNA predictions from 
-\ecolocator geographic predictions (\Cref{tab:table1}). 
+we compared its predictions with the climate of
+USFS seed zone--elevation bands,
+using the fixed-zone and focal-point criteria described in Methods.
+With the fixed-zone approach,
+70.4\% of the MCMT predictions fell within the range of the source band,
+and 64.0\% within its 98\% range.
+More predictions matched for MSP (87.0\% within the range)
+and SHM (81.4\%; \Cref{tab:table1}).
+For all three variables and both ranges, \ecolocator matched more often
+than Location+ClimateNA estimates
+(MCMT 68.7\%, MSP 77.1\%, and SHM 72.6\% within the range).
+\Cref{fig:dfir-seedzones-supp}c--e shows where the true values and predictions fall within their bands,
+and \Cref{fig:dfir-zone-bands} shows each seed zone and band.
 
 \begin{table}[ht]
   \centering
-  \caption{Comparison of \ecolocator and Location+ClimateNA predictions across climate variables using the fixed-boundary seed zones.}
+  \caption{Percentage of trees ($n = 678$) whose predicted climate falls within
+  the climate range (minimum to maximum) or 98\% range (1st to 99th percentile)
+  of their source seed zone--elevation band (fixed-zone approach; 1981--2010 climate),
+  for \ecolocator and for Location+ClimateNA estimates (ClimateNA at \ecolocator's predicted locations).}
   \label{tab:table1}
   \begin{tabular}{lcccc}
   \hline
    & \multicolumn{2}{c}{\ecolocator} & \multicolumn{2}{c}{Location+ClimateNA} \\
   \cline{2-3} \cline{4-5}
-  Factor & 100\%ile range & 98\%ile range & 100\%ile range & 98\%ile range \\
+  Factor & Range & 98\% range & Range & 98\% range \\
   \hline
-  MCMT & 66.1\% & 49.7\% & 65.2\% & 48.9\% \\
-  MSP  & 86.2\% & 75.9\% & 74.1\% & 57.5\% \\
-  SHM  & 87.6\% & 74.7\% & 71.6\% & 55.5\% \\
-\hline
-\end{tabular}
+  MCMT & 70.4\% & 64.0\% & 68.7\% & 61.4\% \\
+  MSP  & 87.0\% & 80.1\% & 77.1\% & 70.8\% \\
+  SHM  & 81.4\% & 74.3\% & 72.6\% & 65.6\% \\
+  \hline
+  \end{tabular}
 \end{table}
 
-Using the focal point approach, we find that 93.1\% of the MCMT predictions 
-show lower deviations from the true value than the 100th percentile 
-range of the source seed zones. The number of matches 
-drops to 87.1\% of predictions when using the 98th percentile range 
-(\Cref{tab:table2}). Predictions for MSP and SHM showed higher accuracies,
-with 98.6\% and 97.7\% of estimates falling within the 100th 
-percentile range of the source seed zone, respectively. As was observed with 
-predictions within seed zones, \ecolocator showed higher prediction 
-accuracy than estimates using ClimateNA predictions from \ecolocator 
-geographic predictions (\Cref{tab:table2}).
+With the focal-point approach,
+92.9\% of the MCMT predictions differed from the true value
+by no more than the width of the source band's range,
+and 88.5\% by no more than the width of its 98\% range (\Cref{tab:table2}).
+For MSP and SHM, 97.2\% and 94.5\% of predictions
+were matches by this criterion.
+\ecolocator matched more often than Location+ClimateNA estimates
+for every variable and range.
+\ecolocator's predictions were also closer on average
+to the median climate of the source band than the Location+ClimateNA estimates were
+(MCMT 1.07 against 1.29\textdegree{}C, MSP 69 against 87~mm, SHM 24 against 33),
+while the true values lay on average 0.50\textdegree{}C, 48~mm, and 14
+from that median\revpoint{1}{6}.
+\Cref{fig:dfir-zone-error} shows each tree's error against the widths of its band's ranges.
 
 \begin{table}[ht]
   \centering
-  \caption{Comparison of \ecolocator and Location+ClimateNA predictions across climate variables using the focal point seed zones.}
+  \caption{Percentage of trees ($n = 678$) whose predicted climate differs from the true value
+  by no more than the width of the climate range or 98\% range
+  of their source seed zone--elevation band (focal-point approach; 1981--2010 climate),
+  for \ecolocator and for Location+ClimateNA estimates (ClimateNA at \ecolocator's predicted locations).}
   \label{tab:table2}
   \begin{tabular}{lcccc}
   \hline
    & \multicolumn{2}{c}{\ecolocator} & \multicolumn{2}{c}{Location+ClimateNA} \\
   \cline{2-3} \cline{4-5}
-  Factor & 100\%ile range & 98\%ile range & 100\%ile range & 98\%ile range \\
+  Factor & Range & 98\% range & Range & 98\% range \\
   \hline
-  MCMT & 93.1\% & 87.1\% & 89.9\% & 75.9\% \\
-  MSP  & 98.6\% & 93.1\% & 94.5\% & 85.3\% \\
-  SHM  & 97.7\% & 92.8\% & 91.9\% & 83.6\% \\
+  MCMT & 92.9\% & 88.5\% & 89.4\% & 86.3\% \\
+  MSP  & 97.2\% & 93.8\% & 94.7\% & 91.3\% \\
+  SHM  & 94.5\% & 93.4\% & 88.6\% & 84.8\% \\
   \hline
   \end{tabular}
 \end{table}
 
-Prediction error for different climate variables was not uniform across seed zones,
-and patterns differed by MCMT, MSP, and SHM
-(\Cref{fig:dfir-results}, panels h-j). In our sample, trees from coastal seed 
-zones in Oregon and Washington (e.g., zones 031, 041, 051, 061) showed lower prediction
-errors for MCMT than either Cascade or Cascade Crest sources.
-Conversely, trees from Oregon and Washington Cascades seed zones showed
-lower prediction errors for MSP and SHM than did Coastal or Cascade Crest trees. 
-These results demonstrate that \ecolocator
-can predict the climate of origin of individual genotypes
-at a resolution finer than the climatic breadth of existing seed zones,
+Prediction error differed among regions for MSP and SHM but not for MCMT
+(Kruskal--Wallis $p = 9 \times 10^{-5}$ for MSP, $0.04$ for SHM, and $0.23$ for MCMT).
+MSP errors were largest in the seed zones along the Cascade crest
+(mean absolute error 78~mm, against 71~mm in coastal and 51~mm in other Cascade zones;
+crest against other Cascade zones, Mann--Whitney $p = 2 \times 10^{-5}$),
+and SHM errors were larger in crest than in coastal zones (21 against 17; $p = 0.02$).
+Within the crest zones, SHM errors were higher in Oregon than in Washington
+(26 against 15; $p = 3 \times 10^{-7}$) and MSP errors were higher in Washington
+(87 against 71~mm; $p = 0.03$), whereas MCMT errors did not differ
+(1.11 against 1.08\textdegree{}C; $p = 0.65$).
+Because seed-zone ranges along the Washington crest are wider
+(median 98\% range 4.0 against 3.0\textdegree{}C for MCMT, and about twice as wide for MSP and SHM),
+predictions in the Oregon crest zones fell within the focal-point tolerance less often for all three variables
+(MCMT 87.6\% against 97.3\%, MSP 92.4\% against 99.1\%, SHM 84.8\% against 97.3\%;
+Fisher's exact $p \leq 0.014$).
+Trees from the zones at the southern edge of our sample (39 trees)
+were predicted less accurately for MCMT
+(mean absolute error 1.83 against 1.06\textdegree{}C; $p = 5 \times 10^{-5}$)
+and SHM (43 against 19; $p = 3 \times 10^{-7}$),
+but not for MSP (85 against 68~mm; $p = 0.14$)\revpoint{1}{3}.
+These zones lie at the edge of our sample but well within the range of coastal \dfir,
+which extends south into California \citep{hermann_douglas-fir_1990}.
+Larger errors at the edge of a sample can arise from having fewer nearby training trees
+as well as from weaker local adaptation, and these data cannot separate the two. 
+
+Together, the seed-zone comparisons (\Cref{tab:table1,tab:table2}) show that \ecolocator
+can predict the climate of origin of individual genotypes,
+for most trees, at a resolution finer than the climatic breadth of existing seed zones,
 the tolerance that actually governs seed transfer decisions.
-Our results further illustrate the value of seed zone benchmarking
+They also illustrate the value of seed-zone benchmarking
 as a biologically grounded validation framework:
-predictions that fall within a seed zone climate envelope
+predictions that fall within a seed zone's climate range
 are not just numerically accurate,
-but are close enough that forest managers
-consider it an acceptable transfer source
+but close enough that forest managers
+would consider the source acceptable for transfer
 \citep{randall_forest_1996, randall_washington_2002}\revpoint{1}{18}.
 
 Although the genotype array used for inference carries no genomic coordinates,
@@ -1767,7 +1890,7 @@ on chromosomes, and plotting mean $\lvert\mathrm{SHAP}\rvert$ against these posi
 lets us view attribution scores in genomic context for each of the
 five prediction targets (\Cref{fig:shap-manhattan-dfir}).
 Visually, several genomic regions of \Cref{fig:shap-manhattan-dfir} show elevated attribution for both longitude and
-MCMT simultaneously, consistent with the fact that Mean Cold Month
+MCMT simultaneously, consistent with the fact that Mean Coldest Month
 Temperature covaries with longitude across coastal \dfir's range,
 with coastal populations experiencing milder winters than those toward 
 the Cascade crest---the same pattern we recover in simulation when 
@@ -1883,7 +2006,7 @@ Our primary continuous-space simulations used environmental layers
 with weak spatial autocorrelation
 ($H=0$; Moran's $I$ 0.36 on average),
 much weaker than real landscapes typically show: in our \dfir dataset, climate variables remain spatially
-autocorrelated out to roughly 100--175~km (see above), whereas environmental
+autocorrelated out to roughly 75--150~km (see above), whereas environmental
 gradients commonly covary with geographic structure in natural landscapes
 more generally \citep{meirmans_ibd_2012}.
 We therefore repeated our analysis under a spatially correlated
@@ -1944,12 +2067,11 @@ targets, which we discuss in detail below.
 \subsection{Feature attribution as a tool for identifying candidate adaptive loci}
 
 SHAP-based feature attribution provides a window
-into which genomic regions drive \ecolocator's predictions. That
-\ecolocator's direct climate predictions outperformed a
-geography-then-ClimateNA lookup in \dfir (see above) already indicates
-that this signal reflects genuine genotype--environment covariance
-rather than geography alone; feature attribution lets us ask which
-loci carry that signal. Our simulation results demonstrate
+into which genomic regions drive \ecolocator's predictions.
+In \dfir, the climate screen found genetic signal beyond location for winter temperature (Results);
+feature attribution shows which loci the predictions rest on,
+and the location-corrected GEA asks which of them carry signal beyond location. 
+Our simulation results demonstrate
 that non-neutral variants (the known causal loci in our simulations)\revpoint{2}{16} 
 consistently receive
 higher attribution scores than neutral sites,
@@ -2192,34 +2314,35 @@ by geography-based guidelines alone.
 By comparing \ecolocator predictions to \dfir seed zones,
 these predictions become interpretable in definable management terms.
 For example,
-the most recently proposed seed zone--elevation bands
-in Oregon and Washington span approximately
-2.5\textdegree C in MCMT across the 98th percentile range \citep{shalev_zone_2026}.
-Our results suggest that \ecolocator predictions fall
-within these climate tolerances 87.1\% of the time with \dfir. 
+in the seed zone--elevation bands of our trees, MCMT typically varies by about 2.5\textdegree C
+from the 1st to the 99th percentile \citep{shalev_zone_2026},
+and 88.5\% of \ecolocator's MCMT predictions
+fell within this climate tolerance of the true value (\Cref{tab:table2}).
 Importantly,
 this level of accuracy was achieved with a modestly sized dataset
-of 348 trees and approximately 18,000 SNPs,
+of 678 trees and 18,932 SNPs,
 and without any use of genomic position.
 \ecolocator operates on the genotype matrix alone,
 so neither a contiguous assembly nor an ordered marker map is required---an
 advantage in species whose genomic resources remain incomplete.
-Although additional sampling is not evaluated empirically here, downsampling in
-our simulations (see \Cref{fig:downsampling}) and
+In \dfir, accuracy rose steeply with the number of training trees up to about 430
+and leveled off by about 520 (\Cref{fig:dfir-learning-curve}),
+suggesting that more trees from the same range would add little on average.
+Downsampling in our simulations (see \Cref{fig:downsampling}) and
 previous work with Locator suggest that geographic prediction accuracy
 increases with increased sampling density and,
 to a lesser extent,
 increased genomic sampling \citep{battey_predicting_2020}.
-Similar improvements should be possible for \ecolocator,
-particularly in regions where current predictions are limited
-by sparse sampling or rapidly changing environmental gradients.
+Additional sampling may therefore help most
+in regions where current predictions are limited
+by sparse sampling or rapidly changing environmental gradients,
+such as the southern edge of our sample.
 
 At the same time,
 the interpretation of \ecolocator predictions depends on
-the sampling history and biological structure of the material being analysed.
-The \dfir individuals used here were designated as ``plus'' trees,
-meaning they were identified through provenance trials
-or field observations as being particularly well-adapted
+the sampling history and biological structure of the material being analyzed.
+The maternal parents of the \dfir trees used here were ``plus'' trees,
+identified through field observations as particularly well adapted
 to their local environments.
 This selection criterion may strengthen genotype--environment correspondence
 and aid climate prediction,
@@ -2227,30 +2350,36 @@ but it could also overestimate performance relative to
 less-characterized or more heterogeneous samples.
 The spatial distribution of prediction error highlights
 important considerations for applying \ecolocator in complex landscapes.
-For example, the highest prediction errors for MCMT in our dataset
-were concentrated near the eastern crest of the Cascade Range.
-Notably, within this crest-adjacent zone, error was significantly higher
-in the southern Cascades than in the northern Cascades
-(mean $\lvert\text{error}\rvert$ 1.57$^\circ$C vs.\ 1.03$^\circ$C;
-Mann--Whitney $p=2.7\times10^{-4}$), the opposite of what would be expected
+For example, among our regional groups, MSP errors were largest
+in the seed zones along the crest of the Cascade Range,
+and SHM errors were larger there than in coastal zones.
+Within these crest zones, SHM errors were higher in the southern (Oregon) Cascades
+than in the northern (Washington) Cascades,\llabel{crest}
+the opposite of what would be expected
 if steep, complex terrain alone were driving these errors, since the
-northern Cascades are topographically steeper \citep{haugerud2009}. This pattern is
+northern Cascades are topographically steeper \citep{haugerud2009}
+(MSP errors, in contrast, were higher in Washington).
+The SHM pattern is
 also counter to an introgression-based explanation. Evidence of
 admixture with interior \dfir
 (\textit{Pseudotsuga menziesii} var.\ \textit{glauca}) has been described
 in Washington east of the Cascade crest
 \citep{stclair_genecology_2005, pelaez_spatially_2024},
-whereas trees in the southern Oregon Cascades---where error is
+whereas trees in the southern Oregon Cascades---where SHM error is
 higher---show no evidence of introgression. We do not have a confident
 explanation for this asymmetry. A possibility is that it reflects
 post-glacial colonization history, as northern
 \textit{glauca}-introgressed zones were deglaciated more recently than
 the southern Cascades, and reduced ancestral genetic variation
 associated with a more recent colonization history could affect
-prediction accuracy. Steep elevational gradients and low local
-sampling density near the crest, and positional inaccuracies in older
-Township--Range--Section seed sources, may also contribute
+prediction accuracy. Phylogeographic data cannot yet resolve this:
+range-wide chloroplast and mitochondrial DNA lack the variation
+needed to detect separate glacial refugia within the coastal variety \citep{gugger_phylogeography_2010}.\llabel{phylogeo} 
+Steep elevational and precipitation gradients near the crest may also contribute
 to reduced prediction accuracy in this region.
+Imprecise source records are unlikely to explain the higher SHM errors in Oregon,
+as the Oregon crest records are among the most precise in our sample
+(mostly to the quarter-quarter section, about 0.3~km).
 These patterns suggest that prediction errors
 point to biologically meaningful features of the study system,
 including population history,
@@ -2375,7 +2504,7 @@ consider multiple environmental predictors,
 but not all environmental axes are expected
 to contribute equally to local adaptation.
 Because \ecolocator predicts each environmental target separately,
-variation in prediction accuracy among targets
+variation among targets in prediction accuracy, and especially in the signal beyond location,
 provides information about the strength
 of genotype--environment correspondence along each axis.
 For species with limited ecological or common-garden information,
@@ -2383,11 +2512,26 @@ this could help researchers and managers prioritize
 which environmental variables warrant the greatest consideration
 when designing management strategies,
 seed-transfer guidelines,
-or subsequent experimental studies. The same logic extends to geographic
+or subsequent experimental studies. 
+The same logic extends to geographic
 prediction: poor geographic accuracy can indicate weak population
 structure, high gene flow, or limited spatial signal in the sampled
 genomic data, making prediction accuracy itself a diagnostic signal
 for species that lack common-garden data or prior characterization.
+Our climate screen for \dfir (\Cref{fig:dfir-screen}, \Cref{tab:dfir-climate-screen})
+shows a practical two-step version of this.
+First, examining how candidate variables covary across the sampled locations,
+which requires no genetic data, shows which few axes they represent
+and lets one choose a variable for each.
+Second, training \ecolocator on each candidate and comparing the signal its predictions carry
+beyond what location alone predicts against that of randomly generated variables
+shows which axes are most strongly reflected in the genotypes;
+prediction accuracy alone is not enough, because spatially structured variables
+are predicted well whether or not they reflect local adaptation.
+We chose MCMT, MSP, and SHM from prior common-garden work \citep{stclair_genecology_2005};
+the screen placed them on the two main climate axes
+and found the clearest genetic signal beyond location in cold-season temperature, including MCMT.
+For species without such work, the same screen offers an informed starting point.
 
 Third, the framework could also be extended
 to future climate applications.
@@ -2565,16 +2709,193 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
     \label{fig:downsampling}
 \end{figure}
 
-%%%%%% Supplemental Figure 6 %%%%%%
+%%%%%% Supplemental Figure: Douglas-fir genotyping batches %%%%%%
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.5\textwidth]{figures/suppfig6_geoerror.png}
-    \caption{\textbf{Distribution of geographic prediction errors on \dfir{} data.}
-    A histogram of geographic distance prediction errors in our
-    empirical application of \ecolocator on the \dfir case study data.
-    Distance in kilometers (km) is on the x-axis and count is on the y-axis. 
-    Most errors fall between 0-100km, with others as high as $>$600km.}
-    \label{fig:geo-error}
+    \includegraphics[width=0.75\textwidth]{figures/suppfig_dfir_batch.pdf}
+    \caption{\textbf{The two genotyping batches of the \dfir{} dataset.}
+    \textbf{a}, Sample locations of the 288 trees genotyped in 2015 (blue)
+    and the 390 genotyped in 2025 (orange).
+    \textbf{b, c}, The first four principal components of the genotypes
+    (SNPs called in at least 95\% of the trees of each batch, minor-allele frequency $\geq 0.05$),
+    colored by batch; percentages give the variance explained.
+    Allele frequencies agreed closely (Pearson $r = 0.997$);
+    the share of each tree's 10 nearest genetic neighbors (20 principal components) from its own batch
+    equaled the share among its 10 nearest geographic neighbors (54.7\% for both; paired Wilcoxon $p = 0.75$);
+    and leave-one-out prediction error did not differ between batches
+    (median geographic error 44 against 43~km, Mann--Whitney $p = 0.76$;
+    within seed zones, permutation $p \geq 0.32$ for geographic and climate errors).
+    Batch explained no variation in principal components 1--3 beyond geography;
+    a small batch-associated signal on PC4 (0.3\% of variance) is largely explained
+    by the higher missing-genotype rates of some 2025 trees.}
+    \label{fig:dfir-batch}
+\end{figure}
+
+%%%%%% Supplemental text: Douglas-fir climate variables %%%%%%
+\subsection*{Climate variables for \dfir}
+We chose MCMT, MSP, and SHM from literature describing them as important
+for growth and local adaptation in \dfir \citep{stclair_genecology_2005}.
+To see how they relate to the wider set of climate variables at our sample locations,
+we computed the 24 annual ClimateNA variables (1981--2010 normals, at each tree's source location and DEM elevation),
+their pairwise correlations, and a principal component analysis of the standardized variables
+(\Cref{fig:dfir-screen}a,b; \Cref{tab:dfir-climate-screen}).
+The variables are strongly intercorrelated and fall mainly along two axes:
+a temperature axis (PC1, 55\% of the variance), on which MCMT loads strongly ($r = 0.92$),
+and a summer-moisture axis (PC2, 32\%), on which MSP and SHM load ($r = 0.86$ and $-0.87$).
+MCMT is nearly uncorrelated with MSP and SHM at our sites ($r = 0.07$ and $-0.10$),
+whereas MSP and SHM are strongly correlated ($r = -0.87$).
+
+We also trained \ecolocator on each of the 24 variables and on PC1 and PC2 alone
+(network settings of the main analysis, with 5-fold cross-fitting instead of leave-one-out, five random seeds each)
+and asked two questions of each:
+how well the variable is predicted (out-of-fold $R^2$),
+and whether its predictions carry information beyond what the tree's true location predicts.
+For the second, we computed the partial correlation between each tree's out-of-fold prediction and its true value
+after removing the values predicted from location alone
+(a quadratic trend surface, a thin-plate spline, and the mean of the three nearest locations,
+each fitted without the tree's own location).
+We compared both measures with 50 fake variables that contain no genetic signal,
+25 with one random value per location and 25 random geographic surfaces
+(Gaussian random fields with length scales of 40--400~km),
+and set a family-wise 5\% threshold for 26 variables from the maximum over random sets of 26 fake variables
+($r = 0.103$).
+Prediction accuracy alone did not separate the climate variables from geographic structure:
+the random geographic surfaces were predicted with a median $R^2$ of 0.67 (up to 0.89),
+as well as the best climate variables (\Cref{fig:dfir-screen}c).
+Signal beyond the true location did:
+five variables exceeded the family-wise threshold, all of them temperature variables, led by the cold-season ones
+(degree-days below 0\textdegree{}C, MCMT, degree-days below 18\textdegree{}C, mean annual temperature, and PC1),
+whereas MSP, SHM, and the other moisture variables did not.
+The screen thus independently picks out the winter-temperature axis that common gardens associate
+with the timing of budset and growth in \dfir \citep{stclair_genecology_2005},
+while the genetic signal in the summer-moisture variables cannot be separated from location in this sample,
+consistent with their conclusion that summer drought matters less than winter temperature.
+
+%%%%%% Supplemental Figure: Douglas-fir climate variables %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.52\textwidth]{figures/suppfig_dfir_screen_a.pdf}\hfill
+    \includegraphics[width=0.45\textwidth]{figures/suppfig_dfir_screen_b.pdf}\\[6pt]
+    \includegraphics[width=0.8\textwidth]{figures/suppfig_dfir_screen_c.pdf}
+    \caption{\textbf{Climate variables at the \dfir{} source locations and the \ecolocator{} climate screen.}
+    \textbf{a}, Pearson correlations among the 24 annual ClimateNA variables (1981--2010) at the 678 source
+    locations, grouped by type; MCMT, MSP, and SHM in bold.
+    \textbf{b}, Correlation of each variable with the first two principal components of the standardized
+    variables; MCMT (pink), MSP (orange), and SHM (yellow) highlighted.
+    \textbf{c}, \ecolocator{} trained on each variable alone: out-of-fold $R^2$ (5-fold cross-fitting)
+    against the signal beyond the true location (partial correlation of the prediction with the true value
+    after removing location-only predictions), mean $\pm$ SD over five seeds.
+    Gray symbols show fake variables without genetic signal (random geographic surfaces, $\times$;
+    random values per location, $+$). Dashed line: family-wise 5\% threshold for 26 variables.}
+    \label{fig:dfir-screen}
+\end{figure}
+
+%%%%%% Supplemental Table: Douglas-fir climate-variable screen %%%%%%
+\begin{table}[H]
+  \centering
+  \small
+  \caption{\textbf{The 24 annual ClimateNA variables and the \ecolocator{} climate screen (678 \dfir{} trees).}
+  $r$ PC1, $r$ PC2: correlation with the first two principal components of the standardized variables.
+  $R^2$: out-of-fold prediction accuracy of \ecolocator{} trained on the variable alone (mean of five seeds).
+  $r_{\mathrm{beyond}}$: partial correlation of the prediction with the true value beyond the tree's true
+  location (mean of five seeds); $^{*}$ above the family-wise 5\% threshold for 26 variables (0.103).
+  $p$: share of the 50 fake variables at or above $r_{\mathrm{beyond}}$, counting the variable itself
+  (minimum $1/51 = 0.020$).}
+  \label{tab:dfir-climate-screen}
+  \begin{tabular}{@{}lp{6.2cm}rrrrr@{}}
+  \hline
+  Variable & Description & $r$ PC1 & $r$ PC2 & $R^2$ & $r_{\mathrm{beyond}}$ & $p$ \\
+  \hline
+  MAT & Mean annual temperature (\textdegree{}C) & 0.99 & 0.11 & 0.60 & 0.118$^{*}$ & 0.020 \\
+  MWMT & Mean warmest month temperature (\textdegree{}C) & 0.83 & $-$0.41 & 0.38 & 0.029 & 0.314 \\
+  \textbf{MCMT} & Mean coldest month temperature (\textdegree{}C) & 0.92 & 0.33 & 0.71 & 0.130$^{*}$ & 0.020 \\
+  TD & Continentality (MWMT $-$ MCMT) (\textdegree{}C) & $-$0.54 & $-$0.69 & 0.55 & $-$0.003 & 0.549 \\
+  EMT & Extreme minimum temperature over 30 years (\textdegree{}C) & 0.88 & 0.43 & 0.65 & 0.088 & 0.059 \\
+  EXT & Extreme maximum temperature over 30 years (\textdegree{}C) & 0.74 & $-$0.56 & 0.42 & $-$0.007 & 0.608 \\
+  DD\_0 & Degree-days below 0 \textdegree{}C (chilling) (degree-days) & $-$0.90 & $-$0.32 & 0.71 & 0.145$^{*}$ & 0.020 \\
+  DD5 & Degree-days above 5 \textdegree{}C (growing) (degree-days) & 0.99 & $-$0.04 & 0.53 & 0.096 & 0.039 \\
+  DD\_18 & Degree-days below 18 \textdegree{}C (heating) (degree-days) & $-$0.98 & $-$0.16 & 0.62 & 0.121$^{*}$ & 0.020 \\
+  DD18 & Degree-days above 18 \textdegree{}C (cooling) (degree-days) & 0.83 & $-$0.40 & 0.41 & 0.030 & 0.314 \\
+  DD1040 & Degree-days above 10 \textdegree{}C and below 40 \textdegree{}C (degree-days) & 0.96 & $-$0.19 & 0.47 & 0.072 & 0.098 \\
+  NFFD & Number of frost-free days (days) & 0.90 & 0.41 & 0.59 & 0.097 & 0.039 \\
+  FFP & Frost-free period (days) & 0.85 & 0.43 & 0.53 & 0.053 & 0.176 \\
+  bFFP & Day of year the frost-free period begins (day) & $-$0.83 & $-$0.42 & 0.49 & 0.075 & 0.098 \\
+  eFFP & Day of year the frost-free period ends (day) & 0.86 & 0.42 & 0.55 & 0.024 & 0.353 \\
+  MAP & Mean annual precipitation (mm) & $-$0.08 & 0.89 & 0.25 & $-$0.045 & 0.882 \\
+  \textbf{MSP} & Mean summer (May--Sep) precipitation (mm) & $-$0.19 & 0.86 & 0.43 & $-$0.022 & 0.784 \\
+  PAS & Precipitation as snow (mm) & $-$0.90 & 0.06 & 0.47 & 0.084 & 0.078 \\
+  AHM & Annual heat:moisture index, (MAT + 10) / (MAP / 1000) & 0.26 & $-$0.86 & 0.27 & $-$0.046 & 0.882 \\
+  \textbf{SHM} & Summer heat:moisture index, MWMT / (MSP / 1000) & 0.22 & $-$0.87 & 0.38 & $-$0.052 & 0.882 \\
+  Eref & Hargreaves reference evaporation (mm) & 0.81 & $-$0.44 & 0.63 & 0.025 & 0.333 \\
+  CMD & Hargreaves climatic moisture deficit (mm) & 0.39 & $-$0.89 & 0.52 & $-$0.058 & 0.922 \\
+  CMI & Hogg's climate moisture index (mm) & $-$0.21 & 0.90 & 0.28 & $-$0.051 & 0.882 \\
+  RH & Mean annual relative humidity (\%) & $-$0.17 & 0.80 & 0.37 & $-$0.077 & 0.980 \\
+  PC1 & Principal component 1 of the 24 standardized variables (55.3\% of variance) & -- & -- & 0.60 & 0.106$^{*}$ & 0.020 \\
+  PC2 & Principal component 2 of the 24 standardized variables (32.3\% of variance) & -- & -- & 0.44 & $-$0.080 & 0.980 \\
+  \hline
+  \end{tabular}
+\end{table}
+
+
+%%%%%% Supplemental Figure: Douglas-fir learning curve %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_learning_curve.pdf}
+    \caption{\textbf{\ecolocator{} accuracy on \dfir{} as a function of the number of training trees.}
+    $R^2$ for longitude, latitude, MCMT, SHM, and MSP, and median geographic error,
+    for models trained on random subsets of 66 to 610 trees
+    (10-fold cross-validation repeated three times; each subset contains the smaller ones; Methods, \textit{Sample size}).
+    Points show the mean over the three repeats and shading their range;
+    open circles show the leave-one-out run on all 678 trees (677 training trees).
+    Accuracy rises steeply up to about 430 trees and then levels off by about 520.}
+    \label{fig:dfir-learning-curve}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir prediction error and seed zones %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_seedzones.pdf}
+    \caption{\textbf{Prediction error and seed-zone matches for \dfir.}
+    \textbf{a}, Mean displacement of predicted from true locations:
+    trees (gray points) at their true locations and, for each 40-km cell with at least three trees,
+    an arrow from the cell's mean true to its mean predicted location.
+    Arrow length shows the cell's mean displacement and color its mean geographic error
+    (colors as in \Cref{fig:dfir-results}a).
+    Predictions are pulled toward the interior of the sampled range.
+    \textbf{b}, First-generation (1966) seed zones, shaded by the number of sampled trees;
+    numbers label the zones that contain trees.
+    \textbf{c--e}, For MCMT, SHM, and MSP, where each tree's true value (top row),
+    \ecolocator{} prediction (middle), and Location+ClimateNA estimate (bottom) fall
+    relative to the 98\% range (1st--99th percentile; shaded) of the 1981--2010 climate
+    of its source seed zone and 1000-foot elevation band:
+    $-1$ and 1 mark the ends of the range and 0 its midpoint.
+    Percentages give the share of trees within the range (for the predictions, as in \Cref{tab:table1});
+    black ticks mark medians; values beyond $\pm 4$ are drawn at the axis ends.}
+    \label{fig:dfir-seedzones-supp}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir seed-zone bands %%%%%%
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_zone_bands.pdf}
+    \caption{\textbf{\ecolocator{} climate predictions against the climate of each seed zone and elevation band.}
+    One row per seed zone and 1000-foot elevation band that holds at least one tree, grouped by zone.
+    Gray bars show the band's 1981--2010 climate range (minimum to maximum, light)
+    and 98\% range (1st--99th percentile, dark);
+    $\times$ marks each tree's true value and dots its \ecolocator{} prediction.}
+    \label{fig:dfir-zone-bands}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir seed-zone errors %%%%%%
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_zone_error.pdf}
+    \caption{\textbf{\ecolocator{} prediction error against the climate range of each seed zone and elevation band.}
+    One row per seed zone and 1000-foot elevation band that holds at least one tree.
+    Dots show each tree's absolute error, $|\mathrm{predicted} - \mathrm{true}|$;
+    gray bars show the width of the band's 1981--2010 climate range (light) and 98\% range (dark).
+    A dot within a bar is a focal-point match (\Cref{tab:table2}).}
+    \label{fig:dfir-zone-error}
 \end{figure}
 
 %%%%%% Supplemental Figure 7 %%%%%%
@@ -2618,7 +2939,7 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
     cross-validation folds) at real chromosomal positions (chromosomes 1--13, \dfir reference
     assembly DFv5.29; SNP positions resolved by SAM alignment restricted to primary, high-confidence
     mappings, MAPQ $\geq$ 30) for five prediction targets, top to bottom: longitude, latitude, Mean
-    Cold Month Temperature (MCMT), Summer Heat:Moisture Index (SHM), and mean summer precipitation
+    Coldest Month Temperature (MCMT), Summer Heat:Moisture Index (SHM), and mean summer precipitation
     (MSP). SNPs in the 179 highest-attribution SNPs (approximately the top 1\%) of mean $\lvert\mathrm{SHAP}\rvert$ for a given target are highlighted
     in pink; all other SNPs are shown in blue. Alternating background shading demarcates chromosome
     boundaries.}
@@ -2681,19 +3002,18 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
   For latitude and longitude, values are \ecolocator's leave-one-out $R^2$, duplicated here for
   reference (ClimateNA does not predict location, hence ``--''). For the three climate variables,
   $R^2$ is shown for \ecolocator's direct climate prediction and for ClimateNA modeled values at
-  \ecolocator's predicted locations, computed for the same 348 individuals from a single leave-one-out
+  \ecolocator's predicted locations, computed for the same 678 individuals from a single leave-one-out
   run; $p$-values are from a paired Wilcoxon signed-rank test on absolute error (direct vs.\
   Location+ClimateNA).}
   \label{tab:supptable1}
   \begin{tabular}{@{}p{6cm}ccc@{}}
   \hline
-  \textbf{Predicted Location and Climate} & \shortstack{\textbf{Geolocation and}\\ \textbf{Climate Prediction}} & \shortstack{\textbf{Geolocation}\\ \textbf{and ClimateNA}} & \textbf{$p$-value} \\
-  \hline
-  Latitude (LAT, \textdegree) & 0.83 & -- & -- \\
-  Longitude (LON, \textdegree) & 0.75 & -- & -- \\
-  Mean Cold Month Temperature (MCMT, \textdegree C) & 0.72 & 0.56 & $1.1\times10^{-6}$ \\
-  Mean Summer Precipitation (MSP, mm) & 0.52 & $-0.005$ & $6.0\times10^{-10}$ \\
-  Summer Heat:Moisture Index (SHM) & 0.54 & 0.005 & $1.6\times10^{-13}$ \\
+  \textbf{Predicted Location and Climate} & \textbf{\ecolocator} & \textbf{Location+ClimateNA} & \textbf{$p$-value} \\  \hline
+  Latitude (LAT, \textdegree) & 0.93 & -- & -- \\
+  Longitude (LON, \textdegree) & 0.76 & -- & -- \\
+  Mean Coldest Month Temperature (MCMT, \textdegree C) & 0.70 & 0.54 & $1.1\times10^{-3}$ \\
+  Mean Summer Precipitation (MSP, mm) & 0.43 & $-0.08$ & $5.4\times10^{-10}$ \\
+  Summer Heat:Moisture Index (SHM) & 0.37 & $-0.66$ & $3.2\times10^{-10}$ \\
   \hline
   \end{tabular}
 \end{table}
