@@ -1121,6 +1121,10 @@ squares of $1 \times 1$ units with at least 20 sampled individuals,
 with Kendall's $\tau_b$ between the allele frequency of the deme
 and its mean optimum.
 
+% TODO (simulations PR): say how EcoLocator was run on the simulations: 5-fold cross-fitting
+%   and a 4 x 128 trunk (faster, with no gain from 10 x 256 on the simulated data);
+%   the 10 x 256 default suits empirical data, where SNPs far outnumber samples.
+
 \paragraph{Attribution.}
 The attribution score of a SNP is the mean $|\mathrm{SHAP}|$
 of \ecolocator's environment prediction over individuals,
@@ -1230,7 +1234,7 @@ Source locations were recorded mostly by township, range, and section;
 all but four are known to within 1.1~km, and those four to within 7~km.
 We focused on three climate variables shown to be significantly
 associated with \dfir growth and local adaptation \citep{stclair_genecology_2005}:
-mean cold month temperature (MCMT), which shows the strongest
+mean coldest month temperature (MCMT), which shows the strongest
 associations with the timing of summer budset and annual height
 increment; and Summer Heat:Moisture Index (SHM) and mean summer
 precipitation (MSP; May--September precipitation),
@@ -1291,7 +1295,7 @@ as candidate loci for comparison and biological interpretation;
 this threshold was used for prioritization rather than as a test of
 statistical significance.
 We then compared pairwise overlap among these SNP sets 
-(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap})
+(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap}) % TODO (GEA PR): add tab:dfir-path-overlap back once the table exists.
 to determine the extent to which geographic and climatic predictions,
 and the two parts of each climate prediction,
 relied on shared genomic features.
@@ -1391,7 +1395,7 @@ and compared absolute errors among these groups with a Kruskal--Wallis test and 
 pairs of groups with Mann--Whitney tests.
 The crest zones were also split at the Columbia River to compare Washington with Oregon,
 in absolute error and in focal-point match rates (Fisher's exact tests).
-Lowland zones west of the Cascades (200--299) and zones east of the crest
+Lowland zones west of the Cascades (200--299, except 232) and zones east of the crest (232, 621, 622, 671, 681, 701, and 721)
 were left out of these regional groups.
 Finally, we compared the zones at the southern edge of our sample
 (081, 082, 090, 502, 511, 512, 701, and 721) with all other zones.
@@ -1712,7 +1716,7 @@ could be compared to a known value.
     \textbf{b, c}, Predicted against true longitude and latitude.
     \textbf{d}, Distribution of geographic error (12.5-km bins; dashed line, median 44~km);
     bar colors match panel a.
-    \textbf{e--g}, \ecolocator's predicted against true mean cold month temperature (MCMT),
+    \textbf{e--g}, \ecolocator's predicted against true mean coldest month temperature (MCMT),
     summer heat:moisture index (SHM), and mean summer precipitation (MSP).
     \textbf{h--j}, The same for Location+ClimateNA estimates (ClimateNA at \ecolocator's predicted location).
     Gray bars show each tree's seed-zone band (1st--99th percentile of the band's 1981--2010 climate),
@@ -1758,7 +1762,7 @@ carried signal beyond each tree's true location above a threshold set by random 
 whereas those of MSP and SHM did not (\Cref{tab:dfir-climate-screen}).
 
 Among the three modeled climate variables,
-Mean Cold Month Temperature (MCMT) showed the highest predicted $R^2$ of 0.70, with Mean Summer
+Mean Coldest Month Temperature (MCMT) showed the highest predicted $R^2$ of 0.70, with Mean Summer
 Precipitation (MSP) ($R^2$=0.43) and Summer Heat:Moisture Index (SHM) ($R^2$=0.37)
 showing lower prediction accuracies. This pattern is consistent with
 differences in the spatial scale of each variable's underlying gradient: across our
@@ -1886,7 +1890,7 @@ on chromosomes, and plotting mean $\lvert\mathrm{SHAP}\rvert$ against these posi
 lets us view attribution scores in genomic context for each of the
 five prediction targets (\Cref{fig:shap-manhattan-dfir}).
 Visually, several genomic regions of \Cref{fig:shap-manhattan-dfir} show elevated attribution for both longitude and
-MCMT simultaneously, consistent with the fact that Mean Cold Month
+MCMT simultaneously, consistent with the fact that Mean Coldest Month
 Temperature covaries with longitude across coastal \dfir's range,
 with coastal populations experiencing milder winters than those toward 
 the Cascade crest---the same pattern we recover in simulation when 
@@ -2002,7 +2006,7 @@ Our primary continuous-space simulations used environmental layers
 with weak spatial autocorrelation
 ($H=0$; Moran's $I$ 0.36 on average),
 much weaker than real landscapes typically show: in our \dfir dataset, climate variables remain spatially
-autocorrelated out to roughly 100--175~km (see above), whereas environmental
+autocorrelated out to roughly 75--150~km (see above), whereas environmental
 gradients commonly covary with geographic structure in natural landscapes
 more generally \citep{meirmans_ibd_2012}.
 We therefore repeated our analysis under a spatially correlated
@@ -2063,7 +2067,7 @@ targets, which we discuss in detail below.
 \subsection{Feature attribution as a tool for identifying candidate adaptive loci}
 
 SHAP-based feature attribution provides a window
-into which genomic regions drive \ecolocator's predictions. That
+into which genomic regions drive \ecolocator's predictions.
 In \dfir, the climate screen found genetic signal beyond location for winter temperature (Results);
 feature attribution shows which loci the predictions rest on,
 and the location-corrected GEA asks which of them carry signal beyond location. 
@@ -2322,7 +2326,7 @@ and without any use of genomic position.
 so neither a contiguous assembly nor an ordered marker map is required---an
 advantage in species whose genomic resources remain incomplete.
 In \dfir, accuracy rose steeply with the number of training trees up to about 430
-and leveled off beyond that (\Cref{fig:dfir-learning-curve}),
+and leveled off by about 520 (\Cref{fig:dfir-learning-curve}),
 suggesting that more trees from the same range would add little on average.
 Downsampling in our simulations (see \Cref{fig:downsampling}) and
 previous work with Locator suggest that geographic prediction accuracy
@@ -2346,20 +2350,22 @@ but it could also overestimate performance relative to
 less-characterized or more heterogeneous samples.
 The spatial distribution of prediction error highlights
 important considerations for applying \ecolocator in complex landscapes.
-For example, the largest prediction errors for MSP and SHM in our dataset
-were in the seed zones along the crest of the Cascade Range.
-Notably, within these crest zones, predictions in the southern (Oregon) Cascades
-fell within the climate tolerance of their seed zone less often
-than those in the northern (Washington) Cascades for all three variables,\llabel{crest}
+For example, among our regional groups, MSP errors were largest
+in the seed zones along the crest of the Cascade Range,
+and SHM errors were larger there than in coastal zones.
+Within these crest zones, SHM errors were higher in the southern (Oregon) Cascades
+than in the northern (Washington) Cascades,\llabel{crest}
 the opposite of what would be expected
 if steep, complex terrain alone were driving these errors, since the
-northern Cascades are topographically steeper \citep{haugerud2009}. This pattern is
+northern Cascades are topographically steeper \citep{haugerud2009}
+(MSP errors, in contrast, were higher in Washington).
+The SHM pattern is
 also counter to an introgression-based explanation. Evidence of
 admixture with interior \dfir
 (\textit{Pseudotsuga menziesii} var.\ \textit{glauca}) has been described
 in Washington east of the Cascade crest
 \citep{stclair_genecology_2005, pelaez_spatially_2024},
-whereas trees in the southern Oregon Cascades---where error is
+whereas trees in the southern Oregon Cascades---where SHM error is
 higher---show no evidence of introgression. We do not have a confident
 explanation for this asymmetry. A possibility is that it reflects
 post-glacial colonization history, as northern
@@ -2371,7 +2377,7 @@ range-wide chloroplast and mitochondrial DNA lack the variation
 needed to detect separate glacial refugia within the coastal variety \citep{gugger_phylogeography_2010}.\llabel{phylogeo} 
 Steep elevational and precipitation gradients near the crest may also contribute
 to reduced prediction accuracy in this region.
-Imprecise source records are unlikely to explain the higher errors in Oregon,
+Imprecise source records are unlikely to explain the higher SHM errors in Oregon,
 as the Oregon crest records are among the most precise in our sample
 (mostly to the quarter-quarter section, about 0.3~km).
 These patterns suggest that prediction errors
@@ -2841,7 +2847,7 @@ consistent with their conclusion that summer drought matters less than winter te
     (10-fold cross-validation repeated three times; each subset contains the smaller ones; Methods, \textit{Sample size}).
     Points show the mean over the three repeats and shading their range;
     open circles show the leave-one-out run on all 678 trees (677 training trees).
-    Accuracy rises steeply up to about 430 trees and then levels off.}
+    Accuracy rises steeply up to about 430 trees and then levels off by about 520.}
     \label{fig:dfir-learning-curve}
 \end{figure}
 
@@ -2863,7 +2869,7 @@ consistent with their conclusion that summer drought matters less than winter te
     relative to the 98\% range (1st--99th percentile; shaded) of the 1981--2010 climate
     of its source seed zone and 1000-foot elevation band:
     $-1$ and 1 mark the ends of the range and 0 its midpoint.
-    Percentages give the share of trees within the range (\Cref{tab:table1});
+    Percentages give the share of trees within the range (for the predictions, as in \Cref{tab:table1});
     black ticks mark medians; values beyond $\pm 4$ are drawn at the axis ends.}
     \label{fig:dfir-seedzones-supp}
 \end{figure}
@@ -2933,7 +2939,7 @@ consistent with their conclusion that summer drought matters less than winter te
     cross-validation folds) at real chromosomal positions (chromosomes 1--13, \dfir reference
     assembly DFv5.29; SNP positions resolved by SAM alignment restricted to primary, high-confidence
     mappings, MAPQ $\geq$ 30) for five prediction targets, top to bottom: longitude, latitude, Mean
-    Cold Month Temperature (MCMT), Summer Heat:Moisture Index (SHM), and mean summer precipitation
+    Coldest Month Temperature (MCMT), Summer Heat:Moisture Index (SHM), and mean summer precipitation
     (MSP). SNPs in the 179 highest-attribution SNPs (approximately the top 1\%) of mean $\lvert\mathrm{SHAP}\rvert$ for a given target are highlighted
     in pink; all other SNPs are shown in blue. Alternating background shading demarcates chromosome
     boundaries.}
@@ -3005,7 +3011,7 @@ consistent with their conclusion that summer drought matters less than winter te
   \textbf{Predicted Location and Climate} & \textbf{\ecolocator} & \textbf{Location+ClimateNA} & \textbf{$p$-value} \\  \hline
   Latitude (LAT, \textdegree) & 0.93 & -- & -- \\
   Longitude (LON, \textdegree) & 0.76 & -- & -- \\
-  Mean Cold Month Temperature (MCMT, \textdegree C) & 0.70 & 0.54 & $1.1\times10^{-3}$ \\
+  Mean Coldest Month Temperature (MCMT, \textdegree C) & 0.70 & 0.54 & $1.1\times10^{-3}$ \\
   Mean Summer Precipitation (MSP, mm) & 0.43 & $-0.08$ & $5.4\times10^{-10}$ \\
   Summer Heat:Moisture Index (SHM) & 0.37 & $-0.66$ & $3.2\times10^{-10}$ \\
   \hline

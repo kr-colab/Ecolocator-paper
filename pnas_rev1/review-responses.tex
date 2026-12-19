@@ -100,6 +100,29 @@ and the SHAP estimator (expected gradients) with its settings.
 
 TODO: which results were recomputed with the revised model and how they changed
 (simulations; \dfir{} leave-one-out and attribution, rerun with \texttt{attribute --by-path}).
+% Checklist for this section (from RERUN_FINAL/RUN_NOTES.md):
+% 1. Simulations: every condition rerun with the revised model (4 x 128 trunk).
+%    The revised network beats the submitted one on every steady condition
+%    (environment R^2 +0.02 to +0.17, location +0.003 to +0.05).
+% 2. Douglas-fir data:
+%    a. 678 trees from two genotyping batches (2015: 288; 2025: 390), one per maternal
+%       parent, no relatives closer than third degree (submission: 348 trees, with siblings).
+%    b. Climate targets: ClimateNA 1981--2010 at DEM elevations. The submitted values were
+%       also 1981--2010; the submitted text said 1971--2000 (see R2.12).
+%    c. Seed-zone climate: 1981--2010 summaries (Shalev et al. 2026), replacing 1961--1990.
+% 3. Douglas-fir results recomputed on the 678 trees with the revised model (10 x 256):
+%    leave-one-out predictions and attribution (attribute --by-path), Location+ClimateNA,
+%    Tables 1--2, regional comparisons, GEA, top sets and Manhattan plots (GEA PR).
+%    R^2 submitted -> revised: lon 0.75 -> 0.76, lat 0.83 -> 0.93, MCMT 0.72 -> 0.70,
+%    MSP 0.52 -> 0.43, SHM 0.54 -> 0.37.
+% 4. Errors in the submission, now corrected:
+%    a. Tables 1--2 were computed from a preliminary run's predictions, not the run whose
+%       R^2 was reported; revised tables use the same run as all other results.
+%    b. The Cascade-crest MCMT comparison (1.57 vs 1.03 C) could not be reproduced from any
+%       zone grouping, and the regional claims (coastal lowest MCMT error, Cascade lowest
+%       MSP/SHM error) did not hold; regions are now defined in the Methods and retested.
+% 5. New analyses (details in the replies): climate screen (R2.6, R1.10), learning curve,
+%    batch checks, seed-zone distance from band median (R1.6), location-corrected GEA.
 
 \noindent
 \textbf{Loss-weight figure removed.}
@@ -318,8 +341,9 @@ Their larger errors fit a sample-edge effect, with fewer nearby trees in trainin
 and predictions pulled toward the interior of the sample (\Cref{fig:dfir-seedzones-supp}a),
 although we cannot rule out weaker local adaptation.
 The other three (482, 493, and 501) lie along the Cascade crest in Oregon,
-where predictions fell within the climate tolerance of their seed zone less often
-than along the crest in Washington \llname{crest}.
+where SHM errors were higher than along the crest in Washington \llname{crest},
+and predictions fell within the climate tolerance of their seed zone less often,
+mainly because the Washington crest zones are climatically wider.
 Imprecise source records are unlikely to explain these differences:
 all but four source locations are known to within 1.1~km,
 and the Oregon crest records are among the most precise in our sample.
@@ -481,19 +505,19 @@ Comparing these distances to provenance trial work and transfer functions would 
 \end{point}
 
 \reply{We agree that the full range of a band is a generous criterion, especially where bands are climatically wide,
-and we made three changes.
-First, alongside the full range we now report the 98\% range of each seed zone--elevation band
+and we made two changes.
+As in the submission, alongside the full range we report the 98\% range of each seed zone--elevation band
 (1st to 99th percentile), which excludes the band's most extreme climates (\Cref{tab:table1,tab:table2}).
-Second, as the reviewer suggests, we measured each prediction's distance from the median climate of its source band \revref.
+First, as the reviewer suggests, we measured each prediction's distance from the median climate of its source band \revref.
 \ecolocator's predictions lay on average 1.07\textdegree{}C (MCMT), 69~mm (MSP), and 24 (SHM) from the band median,
 closer than ClimateNA estimates at \ecolocator's predicted locations (1.29\textdegree{}C, 87~mm, and 33);
 the true values themselves lay 0.50\textdegree{}C, 48~mm, and 14 from the median.
-Third, a new supplementary figure plots each tree's error against the widths of its band's ranges, zone by zone
+Second, a new supplementary figure plots each tree's error against the widths of its band's ranges, zone by zone
 (\Cref{fig:dfir-zone-error}), the per-zone counterpart of the former Fig.~S6 that the reviewer suggests;
 \Cref{fig:dfir-zone-bands} shows each band's ranges with the true and predicted values.
 Zone 661, which the reviewer mentions, now holds nine trees,
 and its MSP and SHM ranges are the second widest of our 61 zones,
-which is why we added the 98\% range and the distance from the median.
+which is why we report the 98\% range and have added the distance from the median.
 We agree that this distance is a natural starting point for measuring maladaptation,
 and we discuss its relation to transfer functions and genomic offset in our reply to point \textit{1.4}.}
 
@@ -515,13 +539,16 @@ We wrote a Perspective on several other studies where similar findings were foun
 \dfir, then offset models validated with common-garden data \revref. We
 state their two main findings, that offsets from random loci predicted as
 well as offsets from GEA candidates and that genomic offsets predicted
-better than climate or geographic distance, and that both match our
+better than climate or geographic distance for the coastal variety, and that both match our
 results.
 The same holds for the comparison that the reviewer points to in our
 Results: \ecolocator predicts the climate of a \dfir tree better directly
 than by predicting its location and reading the climate from ClimateNA
-(\Cref{tab:supptable1}), so the genotypes carry information about climate beyond
-location.
+(\Cref{tab:supptable1}).
+That comparison alone does not show signal beyond location,
+so we added a climate screen that tests for it against random variables (point \textit{2.6}):
+winter temperature, including MCMT, carries genetic signal beyond each tree's location,
+whereas the summer-moisture signal could not be separated from location in our sample.
 
 We also relate this to \citet{lotterhos_paradox_2023}, where the traits of
 individuals were predicted accurately from their genotypes whether or not
@@ -607,7 +634,12 @@ Line 695-697: ``within seed zone-elevation band 100th percentile range'' What do
 Line 698: ``proportion of matches'' what are matches in this context?
 \end{point}
 
-\reply{TODO}
+\reply{% TODO (framing PR): ML jargon in the Results; l. 584 "effect sizes" (simulation Results).
+On lines 695--698: we now define these terms in the Methods and use them consistently \revref.
+A seed zone--elevation band's range is the span of its climate values, from minimum to maximum,
+and its 98\% range runs from the 1st to the 99th percentile.
+A prediction is a match under the fixed-zone approach if it falls inside the range of the tree's own band,
+and under the focal-point approach if it differs from the tree's true value by no more than the width of that range.}
 
 % Reviewer 1 point #13
 \begin{point}{} % Hereford 2009 citation, l. 64
@@ -689,8 +721,9 @@ Was only a subset of the possible trees available genotyped, and how were they s
 The 678 trees are seedlings grown from open-pollinated seed of 678 different maternal parents,
 unimproved `plus' trees in natural stands across Oregon and Washington,
 and each tree's location and climate are those of its maternal parent.
-Most (669) were sampled for a genetic-diversity survey of these families,
-and seven came from families in the Seed Source Movement Trial (point \textit{2.6}).
+Of the 678 trees, 669 were sampled for a genetic-diversity survey of these families,
+seven came from families in the Seed Source Movement Trial,
+and two have no study record in the sample database.
 % TODO (Rich): do these families overlap St. Clair's genecology gardens? How were families chosen for genotyping?
 We analyzed one tree per maternal parent:
 the 678 trees come from 670 locations (eight locations contribute two trees, from different maternal parents),
@@ -791,12 +824,9 @@ while the summer-moisture signal could not be separated from location in our sam
 We now describe this two-step use of \ecolocator for species without common gardens in the Discussion.
 
 On sampling: DNA was extracted from needle tissue of progeny grown from seed of the sampled
-maternal parents, not from seed. The 678 trees come from 670 locations (eight locations contribute two trees),
-each tree from a different maternal parent, and no two trees are related at the third degree or closer
-(Methods, \textit{Samples and genotyping}). 
-Most trees (669 of 678) were sampled for a genetic-diversity survey of unimproved families from natural stands,
-and seven came from families in the Seed Source Movement Trial;
-for all of them, the recorded location is that of the maternal parent.
+maternal parents, not from seed. Each location contributes one tree, except eight locations
+that contribute two trees from different maternal parents, and seven trees came from families
+in the Seed Source Movement Trial; we describe the samples in full in our reply to point \textit{2.1}.
 % TODO (Rich): existing experiment (e.g. the SSMT)? tree ages.
 }
 
