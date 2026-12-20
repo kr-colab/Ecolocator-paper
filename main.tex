@@ -2612,6 +2612,7 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
 
 \newpage
 \beginsupplement
+\markboth{Supplementary Information}{Supplementary Information}
 \section*{Supplementary Materials}
 
 %%%%%% Supplemental Figure 2 %%%%%%
@@ -2946,28 +2947,50 @@ consistent with their conclusion that summer drought matters less than winter te
     \label{fig:env-maps}
 \end{figure}
 
-%%%%%% Supplemental Figure 8 %%%%%%
+%%%%%% Supplemental Figure: GEA methods, any QTL and major QTL %%%%%%
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{figures/suppfig8_shap_wza_topcan_aucpr_corrspace.pdf}
-    \caption{\textbf{AUC-PR of \ecolocator\texttimes{}SHAP, \texttt{WZA}, and Top-Candidate GEA Methods Across Two Dispersal/Selection Regimes.}
-    Precision-recall curves (top) and per-replicate AUC-PR violin plots (bottom) comparing three
-    genotype-environment association methods for identifying adaptive SNPs: \ecolocator\texttimes{}SHAP (purple;
-    mean $\lvert\mathrm{SHAP}\rvert$ for the environmental covariate, ranked by an empirical FDR
-    score computed from known ground-truth adaptive status), \texttt{WZA} (yellow), and top-candidate (blue).
-    Top row: precision-recall curves pooling all SNPs across 100 simulation replicates per regime,
-    scored by $-\log_{10}$ of each method's $p$-value or empirical FDR score against true adaptive status;
-    dashed line = random-baseline AUC-PR (proportion of adaptive SNPs). Bottom row: distribution of
-    AUC-PR computed separately within each of the 100 replicates, showing the consistency of each
-    method's performance across independent simulations. Left: limited-dispersal, strong-selection
-    regime (dispersal=0.1, std.\ dev.\ of fitness function=0.5). Right: higher-dispersal, weaker-selection
-    regime (dispersal=0.5, std.\ dev.\ of fitness function=0.7). \ecolocator\texttimes{}SHAP outperforms \texttt{WZA} and
-    top-candidate under both regimes, both pooled and at the per-replicate level.}
-    \label{fig:gea-comparison-regimes}
+    \includegraphics[width=\textwidth]{figures/Fig4_GEA_Supp1.pdf}
+    \caption{\textbf{The GEA methods for windows with any QTL and windows with a major QTL.}
+    As \Cref{fig:gea-comparison}, for windows that hold any QTL site (upper half)
+    and windows with a major QTL (lower half; Methods),
+    in genetic architectures 1--3 at $\sigma_D = 0.1$ and $\sigma_K = 0.5$ (\textbf{a}--\textbf{c})
+    and in the Wright--Fisher simulations (\textbf{d}), with 100 replicates each.
+    In each half, the upper row shows the AUC-PR of each replicate ($\mu$, mean)
+    and the lower row the precision--recall curves pooled over replicates, with their AUC-PR.
+    Colors as in \Cref{fig:gea-comparison}; dashed line, random baseline,
+    which is higher for windows with any QTL because more windows hold one
+    (52\% of windows in architecture 3).}
+    \label{fig:gea-comparison-supp}
+\end{figure}
+
+%%%%%% Supplemental Figure: GEA methods across all simulation conditions %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/Fig4_GEA_Supp2.pdf}
+    \caption{\textbf{The GEA methods across all simulation conditions.}
+    Mean AUC-PR over replicates (points) and its interquartile range (bars)
+    for locally adapted windows, windows with a major QTL, and windows with any QTL,
+    for the location-corrected GEA (\ecolocator), LFMM2 with $K = 5$, \texttt{WZA},
+    and the top-candidate method.
+    Conditions from left to right are the steady-state simulations
+    (d, $\sigma_D$; s, $\sigma_K$; A2 and A3, architectures 2 and 3, otherwise architecture 1),
+    the maps of different spatial autocorrelation at $\sigma_D = 0.1$ and 0.3
+    (chessboard, shuffled, Hurst exponents $H = 0.5$ and 1, and planar gradient; \Cref{tab:spatial}),
+    the edge simulations, in which $\sigma_K$ rises linearly from 0.3 on one side of the landscape
+    to 0.9 or 2.0 on the other, so that local adaptation is strong on one side and weak on the other
+    ($\sigma_D = 0.1$ and 0.3; architecture 1),
+    the series across the threshold for stable local adaptation
+    (t, size of the QTL target; U, QTL mutation rate; \Cref{tab:polygenicity}),
+    and the Wright--Fisher simulations (WF).
+    $^{*}$, conditions shown in \Cref{fig:gea-comparison,fig:gea-comparison-supp}.
+    Each condition has 100 replicates, except 50 in the threshold series;
+    Supplementary Data~S2 gives every value.}
+    \label{fig:gea-compact}
 \end{figure}
 
 %%%%%% Supplemental Table: GEA power and FDR, steady-state simulations %%%%%%
-\begin{table}[ht]
+\begin{table}[H]
   \centering
   \caption{\textbf{Power and false-discovery rate of the GEA methods in the steady-state simulations.}
   Means over 100 replicates per row, at $q < 0.05$, at the level of 10~kb windows.
