@@ -2005,7 +2005,9 @@ and an oligosaccharyltransferase/magnesium-transporter family protein.
 The other 15 candidates had no annotation or matched proteins of unknown function.
 The high-attribution sets and their annotations are given in Supplementary Data~S1;
 because only these SNPs were annotated,
-we did not test whether particular functions are enriched in them.
+we could not test whether particular functions are enriched in them relative to the genome,
+and relative to one another, no functional category was over-represented in any set
+after correction for multiple tests.
 
 
 \section{Discussion}
@@ -2250,33 +2252,39 @@ not as confirmed targets of adaptation.
 The \dfir results nevertheless tell us something
 about how this signal is structured.
 The high-attribution SNP sets overlapped most for pairs of targets
-that track related gradients, MSP with SHM and longitude with MCMT,
+that track related gradients, longitude with MCMT and MSP with SHM,
 and hardly at all for latitude and MCMT (\Cref{tab:dfir-shap-overlap}).
 As noted above, some of this overlap likely reflects correlation among
 the target variables themselves rather than independently causal shared
-loci. Still, the low overlap between the more weakly correlated targets
-(latitude and MCMT, 7.3\%) suggests that \ecolocator is not simply
+loci, and it arose almost entirely through the part of the attribution
+that passes through the predicted location (\Cref{tab:dfir-path-overlap}).
+Still, the low overlap between the more weakly correlated targets
+(latitude and MCMT, 6.9\%) and the few SNPs that the parts through the polygenic scores
+shared with the geographic sets (7--18 of 189) suggest that \ecolocator is not simply
 handing the same spatially structured loci high attribution for every
 target, and that a meaningful part of the signal is specific to each
 axis of geographic or environmental variation.
-The functional annotations echo this pattern. Rather than all five targets
-converging on the same set of candidate genes, each target's high-attribution
-candidates are dominated by a distinct functional theme, and these themes
-line up with what is already known in coastal \dfir. Latitude candidates
-were dominated by genes involved in light sensing and seasonal
-developmental regulation, which fits the known effects of photoperiod
-and temperature on growth cessation \citep{ford_photoperiod_2017}. Longitude
-and MCMT candidates were dominated by genes involved in seasonal regulation
-and temperature acclimation, in line with genomic evidence for polygenic
-cold adaptation in this species \citep{delatorre_polygenic_2021}.
-MSP and SHM candidates repeatedly involved ABA-mediated water-stress signaling,
-osmotic protection, and redox response, which matches common-garden evidence
-for genetic variation in drought and cold hardiness along
-summer-precipitation and winter-temperature gradients
-\citep{bansal_tolerance_2016}. Viewed together,
-these patterns suggest that environmental timing, including the timing of growth, 
-dormancy, acclimation, and stress response, may be an important component of the 
-genotype--environment signal captured by \ecolocator in \dfir.
+The annotations are consistent with this,
+although we could not test them for enrichment (Results).
+The longitude and MCMT sets, which share most of their SNPs,
+both include the \textit{ELF3} homolog, MYB-related and AP2/ERF transcription factors,
+and two genes of cuticular wax synthesis
+(a \textit{CER1}-like sterol desaturase and a \textit{SHINE}-like transcription factor),
+in line with genomic evidence that cold adaptation in this species is polygenic
+and involves transcriptional regulation \citep{delatorre_polygenic_2021},
+whereas the MSP set includes a PYR/PYL abscisic-acid receptor and a PP2C phosphatase,
+the two core components of abscisic-acid signaling \citep{park_abscisic_2009}.
+The strongest MCMT association lay in the \textit{ELF3} homolog,
+a transcript of the family that in \textit{Arabidopsis} belongs to the evening complex
+of the circadian clock and also senses temperature \citep{jung_prion-like_2020}.
+In \dfir needles, this transcript cycles daily, peaking in the evening (about 19:00),
+and seasonally, peaking in early January \citep{cronn_transcription_2017},
+and winter temperature is the climate most strongly tied
+to the timing of bud set and growth in \dfir \citep{stclair_genecology_2005}.
+Such cycling is common among needle transcripts
+(29\% cycle daily and 59\% annually; \citealp{cronn_transcription_2017}),
+and an association with climate does not by itself show that this gene is a target of selection,
+but it makes this \textit{ELF3} homolog a natural candidate for studies of cold adaptation in \dfir.
 
 Our results agree with the common-garden validation
 of genomic offsets in \dfir by \citet{lind_how_2024}.\revpoint{2}{7}
