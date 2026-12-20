@@ -1304,35 +1304,34 @@ using a two-sided paired Wilcoxon signed-rank test
 on absolute error ($n = 678$).
 As with the predictions, each tree's SHAP values (Methods, \textit{Feature attribution})
 came from the model that had not seen that tree.
-We averaged absolute SHAP values over the 348 trees,
+We averaged absolute SHAP values over the 678 trees,
 giving each of the 18,932 SNPs a score for each of the five targets
 (longitude, latitude, MCMT, MSP, and SHM).
 For each of the three climate variables, we also scored the two parts of its attribution separately:
 the part through the SNP's polygenic score
 and the part through the predicted location.
-For each of these scores, we retained the 179 highest-scoring SNPs
-(approximately the top 1\%)
-as candidate loci for comparison and biological interpretation;
+For each of these scores, we retained the 189 highest-scoring SNPs (the top 1\%)
+as high-attribution sets for comparison and biological interpretation;
 this threshold was used for prioritization rather than as a test of
 statistical significance.
-We then compared pairwise overlap among these SNP sets 
-(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap}) % TODO (GEA PR): add tab:dfir-path-overlap back once the table exists.
+We then compared pairwise overlap among these SNP sets
+(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap})
 to determine the extent to which geographic and climatic predictions,
 and the two parts of each climate prediction,
 relied on shared genomic features.
-We also ran the location-corrected GEA (Methods, \textit{Location-corrected GEA})
-for MCMT, MSP, and SHM,
-with each tree's predicted location as the structure covariate,
-three knots per axis (the most that 348 trees allow at ten trees per spline term),
-and SNPs with a minor-allele frequency of at least 0.05 (16,850 SNPs).
-% TODO (GEA PR): update the SHAP / top-set / GEA sentences below to the 678-tree run
-%   (top 1% = 189 SNPs; knots; MAF >= 0.05 SNP count).
+To find loci, we ran the location-corrected GEA (Methods, \textit{Location-corrected GEA})
+for MCMT, MSP, and SHM on the 16,829 SNPs with a minor-allele frequency of at least 0.05;
+with three or eight knots per axis instead of five,
+the numbers of significant SNPs were similar (Results).
+We call a SNP a candidate locus for a climate variable
+if it was significant in the GEA ($q < 0.05$)
+and among the 189 SNPs with the highest total attribution for that variable.
 As a supplemental analysis, we aligned array probe sequences to a recent
 draft assembly (DFv5.29) and, restricting to primary,
 high-confidence alignments (MAPQ $\geq$ 30), recovered approximate
 chromosomal positions for 17,833 of the 18,932 SNPs.
-We use these positions only to plot attribution scores along the genome (\Cref{fig:shap-manhattan-dfir});
-% TODO (figures commit): also cite the by-path Manhattan figure once its label exists.
+We use these positions only to plot attribution scores along the genome
+(\Cref{fig:shap-manhattan-dfir,fig:shap-manhattan-dfir-path});
 they play no role in prediction.
 
 \paragraph{Sample size.}
