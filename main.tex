@@ -1941,39 +1941,48 @@ Thirteen of the 19 MCMT candidates lie on chromosome 13 of the draft assembly,
 and the MSP and SHM candidates on chromosomes 11 and 9.
 
 Although the genotype array used for inference carries no genomic coordinates,
-our alignment to the DFv5.29 draft assembly placed a subset of SNPs
-on chromosomes, and plotting mean $\lvert\mathrm{SHAP}\rvert$ against these positions
-lets us view attribution scores in genomic context for each of the
-five prediction targets (\Cref{fig:shap-manhattan-dfir}).
-Visually, several genomic regions of \Cref{fig:shap-manhattan-dfir} show elevated attribution for both longitude and
-MCMT simultaneously, consistent with the fact that Mean Coldest Month
-Temperature covaries with longitude across coastal \dfir's range,
-with coastal populations experiencing milder winters than those toward 
-the Cascade crest---the same pattern we recover in simulation when 
-environment is spatially correlated with geography (\Cref{fig:env-map-correlated}, \Cref{fig:shap-manhattan-sim}). 
+our alignment to the DFv5.29 draft assembly placed 17,833 of the 18,932 SNPs on chromosomes,
+and plotting mean $\lvert\mathrm{SHAP}\rvert$ against these positions
+shows the attribution in genomic context
+(\Cref{fig:shap-manhattan-dfir,fig:shap-manhattan-dfir-path}).
+Longitude and MCMT shared their two strongest peaks,
+on chromosome 8 and at the start of chromosome 11,
+consistent with MCMT's strong longitudinal gradient across our sample
+($r = -0.88$ with longitude),
+the same pattern we recover in simulation when the environment
+is spatially correlated with geography (\Cref{fig:env-map-correlated,fig:shap-manhattan-sim}).
+Latitude, MSP, and SHM shared a peak near the end of chromosome 11.
+Several candidate loci lay at these peaks
+(\Cref{tab:dfir-candidates}).
+Four MCMT candidates lay at the two peaks shared with longitude
+and 13 others on chromosome 13,
+and all 4 MSP candidates and 6 of the 8 SHM candidates
+lay at the peak near the end of chromosome 11.
+Split by path, the attribution of MCMT through its polygenic score
+peaked on chromosome 13 (17 of its 20 highest SNPs),
+whereas its attribution through the predicted location peaked where longitude did
+(\Cref{fig:shap-manhattan-dfir-path}),
+and 18 of the 19 MCMT candidates were among the 189 SNPs
+with the highest attribution through the score.
 
-% I like the information here a lot! It is very nice to see these relationships!
-We next asked whether the same genomic features contributed strongly across geographic 
-and climatic prediction targets. Comparing the 179 highest-attribution SNPs for 
-each target revealed substantial variation in pairwise overlap (\Cref{tab:dfir-shap-overlap}). 
-Only 13 SNPs were shared between latitude and MCMT (7.3\%), 
-whereas longitude and MCMT shared 97 SNPs (54.2\%). 
-The strongest overlap occurred between MSP and SHM, which shared 133 SNPs (74.3\%). 
-These overlap patterns mirror relationships among the prediction targets themselves. 
-MSP and SHM both capture variation related to summer moisture availability, a 
-relationship that is reflected by the largest overlap among high-attribution SNPs. 
-Similarly, MCMT varies strongly along the longitudinal transition from relatively 
-mild maritime environments toward colder environments closer to the Cascade Range 
-and shares substantial genomic signal with longitude. In contrast, 
-latitude and MCMT shared relatively few high-attribution loci (7.3\%), 
-consistent with latitude representing a north--south geographic axis rather
-than the longitudinal winter-temperature gradient captured by MCMT. Because
-MSP and SHM are themselves strongly correlated (SHM is calculated in part
-from MSP) and MCMT covaries with longitude across the sampled range, some of
-this overlap likely reflects intercorrelation among the targets themselves
-rather than independent biological signal specific to each; the overlap
-patterns are informative about which loci the model draws on for correlated
-targets, not evidence that those loci are independently causal for both.
+We next asked how much the high-attribution sets overlapped
+(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap}).
+Longitude and MCMT shared 135 of their 189 SNPs (71\%)
+and MSP and SHM shared 89 (47\%),
+whereas latitude shared 54 and 47 SNPs with MSP and SHM and only 13 with MCMT.
+These overlaps came almost entirely through the part of the attribution
+that passes through the predicted location.
+The location part of MCMT shared 168 of its 189 SNPs with the longitude set,
+and the location parts of MSP and SHM shared 114 and 116 with the latitude set,
+whereas the score parts shared only 7--18 SNPs with either geographic set.
+The score parts of MSP and SHM shared 65 SNPs,
+consistent with the strong correlation of the two variables ($r = -0.87$),
+but the score part of MCMT shared only 13 and 7 with them.
+The overlap among the full sets therefore reflects mainly
+the geographic structure that the climate variables share,
+and the score parts carry what is specific to each variable.
+Shared high-attribution SNPs are not evidence
+that the same loci are causal for both variables.
 
 Functional annotation of the high-attribution SNPs revealed additional
 differences among prediction targets. Because the Axiom array probes used here were designed\revpoint{2}{14}
@@ -3043,20 +3052,34 @@ consistent with their conclusion that summer drought matters less than winter te
   \end{tabular}
 \end{table}
 
-%%%%%% Supplemental Figure 9 %%%%%%
+%%%%%% Supplemental Figure: Douglas-fir attribution along the genome %%%%%%
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{figures/suppfig9_shap_manhattan_dfir_positional.pdf}
-    \caption{\textbf{Mean $\lvert\mathrm{SHAP}\rvert$ by Real Genomic Position Across Five Prediction Targets for \dfir.}
-    Manhattan-style plots of mean $\lvert\mathrm{SHAP}\rvert$ (averaged across leave-one-out
-    cross-validation folds) at real chromosomal positions (chromosomes 1--13, \dfir reference
-    assembly DFv5.29; SNP positions resolved by SAM alignment restricted to primary, high-confidence
-    mappings, MAPQ $\geq$ 30) for five prediction targets, top to bottom: longitude, latitude, Mean
-    Coldest Month Temperature (MCMT), Summer Heat:Moisture Index (SHM), and mean summer precipitation
-    (MSP). SNPs in the 179 highest-attribution SNPs (approximately the top 1\%) of mean $\lvert\mathrm{SHAP}\rvert$ for a given target are highlighted
-    in pink; all other SNPs are shown in blue. Alternating background shading demarcates chromosome
-    boundaries.}
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_manhattan.pdf}
+    \caption{\textbf{Attribution along the genome for the five prediction targets in \dfir{}.}
+    Mean $\lvert\mathrm{SHAP}\rvert$ of each SNP over the 678 trees
+    (each tree's values from the model that had not seen it),
+    at its position on the DFv5.29 draft assembly,
+    for longitude, latitude, MCMT, SHM, and MSP (top to bottom).
+    Only the 17,833 SNPs with a primary, high-confidence alignment (MAPQ $\geq 30$) are shown.
+    Pink, the SNPs among the 189 with the highest attribution for the target
+    (the top 1\%; 175--181 of them have a position);
+    blue, all other SNPs; shading alternates between chromosomes.}
     \label{fig:shap-manhattan-dfir}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir attribution by path along the genome %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_manhattan_bypath.pdf}
+    \caption{\textbf{The two parts of the climate attribution along the genome in \dfir{}.}
+    As \Cref{fig:shap-manhattan-dfir}, for the attribution of MCMT, SHM, and MSP
+    split into the part through the SNP's polygenic score
+    and the part through the predicted location (Methods, \textit{Feature attribution});
+    the two panels of each variable share their $y$-axis.
+    Pink, the SNPs among the 189 with the highest value of each part
+    (173--182 of them have a position).}
+    \label{fig:shap-manhattan-dfir-path}
 \end{figure}
 
 %%%%%% Supplemental Figure 10 %%%%%%
