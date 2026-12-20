@@ -3195,21 +3195,50 @@ consistent with their conclusion that summer drought matters less than winter te
   \end{tabular}
 \end{table}
 
-%%%%%% Supplemental Table 3 %%%%%%
-\begin{table}[ht]
+%%%%%% Supplemental Table: Douglas-fir high-attribution overlap %%%%%%
+\begin{table}[H]
   \centering
-  \caption{\textbf{Pairwise overlap among high-attribution SNPs across 
-  \ecolocator prediction targets in coastal \dfir.}}
+  \caption{\textbf{Pairwise overlap among the high-attribution SNP sets of the five prediction targets in coastal \dfir{}.}
+  Each set holds the 189 SNPs (the top 1\%) with the highest mean $\lvert\mathrm{SHAP}\rvert$ for the target
+  over the 678 trees; cells give the number of SNPs two sets share and its share of 189.}
   \label{tab:dfir-shap-overlap}
   \begin{tabular}{@{}lccccc@{}}
   \hline
   \textbf{Prediction target} & \textbf{LAT} & \textbf{LON} & \textbf{MCMT} & \textbf{MSP} & \textbf{SHM} \\
   \hline
-  Latitude (LAT)  & 179 & 10 (5.6\%) & 13 (7.3\%) & 33 (18.4\%) & 31 (17.3\%) \\
-  Longitude (LON) &     & 179        & 97 (54.2\%) & 5 (2.8\%) & 4 (2.2\%) \\
-  MCMT            &     &            & 179         & 5 (2.8\%) & 5 (2.8\%) \\
-  MSP             &     &            &             & 179       & 133 (74.3\%) \\
-  SHM             &     &            &             &           & 179 \\
+  Latitude (LAT)   & 189 & 16 (8.5\%) & 13 (6.9\%) & 54 (28.6\%) & 47 (24.9\%) \\
+  Longitude (LON)  &  & 189 & 135 (71.4\%) & 11 (5.8\%) & 6 (3.2\%) \\
+  MCMT             &  &  & 189 & 10 (5.3\%) & 5 (2.6\%) \\
+  MSP              &  &  &  & 189 & 89 (47.1\%) \\
+  SHM              &  &  &  &  & 189 \\
+  \hline
+  \end{tabular}
+\end{table}
+
+%%%%%% Supplemental Table: Douglas-fir overlap by attribution path %%%%%%
+\begin{table}[H]
+  \centering
+  \caption{\textbf{Overlap of the high-attribution SNP sets of the two parts of each climate prediction in coastal \dfir{}.}
+  For MCMT, MSP, and SHM, the attribution splits into a part through the SNP's polygenic score
+  and a part through the predicted location (Methods, \textit{Feature attribution});
+  each part's set holds its 189 highest-scoring SNPs.
+  Cells give the number of SNPs a part's set shares with the latitude and longitude sets,
+  with the set of the same variable's total attribution (own total),
+  and with the sets of the other parts.}
+  \label{tab:dfir-path-overlap}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccccccc@{}}
+  \hline
+  & & & \textbf{Own} & \textbf{MCMT,} & \textbf{MSP,} & \textbf{MSP,} & \textbf{SHM,} & \textbf{SHM,} \\
+  \textbf{Part} & \textbf{LAT} & \textbf{LON} & \textbf{total} & \textbf{location} & \textbf{score} & \textbf{location} & \textbf{score} & \textbf{location} \\
+  \hline
+  MCMT, score      & 8 & 18 & 32 & 19 & 13 & 10 & 7 & 11 \\
+  MCMT, location   & 16 & 168 & 138 &  & 11 & 7 & 8 & 7 \\
+  MSP, score       & 10 & 12 & 62 &  &  & 7 & 65 & 8 \\
+  MSP, location    & 114 & 11 & 57 &  &  &  & 12 & 166 \\
+  SHM, score       & 14 & 7 & 80 &  &  &  &  & 13 \\
+  SHM, location    & 116 & 10 & 55 &  &  &  &  &  \\
   \hline
   \end{tabular}
 \end{table}
@@ -3265,7 +3294,7 @@ In the others, the part of the genome that had not coalesced
 by the start of the run was small:
 8\%, 1\%, and 0.2\% on average at $\sigma_D = 0.1$, 0.3, and 0.5.
 
-\begin{table}[ht]
+\begin{table}[H]
   \centering
   \caption{\textbf{Time to steady state in long simulations.}
   Ticks until 99\% of the genome had coalesced,
