@@ -1348,20 +1348,24 @@ at a fixed spatial coverage (\Cref{fig:dfir-learning-curve}).
 
 \paragraph{Functional annotation.}
 To characterize the potential biological functions represented
-among high-attribution loci, SNP identifiers were used to retrieve their source
-cDNA sequences \citep{howe_axiom_2020}. Available sequence annotations included best protein matches
-to \textit{Arabidopsis thaliana} and \textit{Populus trichocarpa},
-along with Mercator gene descriptions and PANTHER functional classes and family
-identifiers. We used these annotations descriptively to identify recurring biological
+among the high-attribution sets and candidate loci,
+we used each SNP's identifier to retrieve its source cDNA sequence
+from the reference transcriptome from which the array was designed
+\citep{howe_snp_2013, howe_axiom_2020}.
+The annotations of these sequences include the best protein matches
+to \textit{Arabidopsis thaliana}, with Mercator4 gene descriptions
+and MapMan functional bins \citep{bolger_mapman_2021};
+the best protein matches to \textit{Populus trichocarpa},
+found with DIAMOND \citep{buchfink_sensitive_2021};
+and PANTHER protein classes and family identifiers
+(release 20.0; \citealp{thomas_panther_2022}).
+We used these annotations descriptively to identify recurring biological
 functions and functional themes among high-attribution loci and to compare these patterns
 across prediction targets. Because these functional assignments rely in part on
 homology to angiosperm proteins and SHAP quantifies predictive importance
 rather than causality, we interpret the resulting annotations as a means of
-prioritizing and biologically contextualizing candidate loci rather than as
+prioritizing and biologically contextualizing these SNPs rather than as
 evidence that individual SNPs are causal targets of local adaptation.
-
-% TODO: Confirm the specific annotation resource/database versions with Rich
-% and add citations for PANTHER and Mercator as appropriate.
 
 \paragraph{Validation against USFS seed zones.}
 To assess whether prediction errors are biologically meaningful,
