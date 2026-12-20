@@ -325,8 +325,7 @@ the distance between that climate and a new site,
 which predicts maladaptation after a move or a change in climate.
 For loci, the same separation gives
 a genotype--environment association (GEA) test
-that uses \ecolocator's predicted location
-as the covariate for population structure.
+that corrects for population structure with \ecolocator's predicted location.
 Both come from the same fitted model.
 We test \ecolocator in simulations
 against GEA methods (LFMM2, \texttt{WZA}, and the top-candidate method)
@@ -453,8 +452,8 @@ The predicted location enters the correction head through a gradient stop:
 during training, the covariate error cannot change the location route.
 The location route is therefore trained only by the location error,
 and its prediction describes population structure.
-This lets the predicted location serve as the covariate for structure
-in the location-corrected GEA (Methods, \textit{Location-corrected GEA}),
+This lets the location-corrected GEA correct for population structure with the predicted location
+(Methods, \textit{Location-corrected GEA}),
 and it lets the attribution of each covariate split into a part
 through the score and a part through the predicted location
 (Methods, \textit{Feature attribution}).
@@ -1496,8 +1495,10 @@ from $R^2$ = 0.75 and 0.39 on the chessboard
 to 0.95 and 0.91 on the gradient ($\sigma_D$ = 0.1 and 0.3).
 On the gradient, 97--98\% of the prediction went through
 \ecolocator's predicted location.
-Across the threshold for stable local adaptation of
-\citet{sakamoto_mutation_2024},
+In a series in which the QTL mutation rate rose across the threshold
+of \citet{sakamoto_mutation_2024},
+above which the loci that carry local adaptation turn over instead of persisting
+(Supplement, \textit{Polygenic architectures across the threshold for stable local adaptation}),
 \ecolocator predicted the environment about equally well at every level
 ($R^2$ = 0.69--0.71; \Cref{tab:polygenicity}).
 Without local adaptation,
@@ -1630,90 +1631,103 @@ eliminating predictive accuracy (X $R^2=-0.507$, Y $R^2=-0.426$, Env. $R^2=-0.42
 
 \subsection{Comparison of \ecolocator to other GEA methods}
 
-% FIGURES: Figure 4 and fig:gea-comparison-regimes show the submitted
-% runs and the label-derived SHAP scores; replace them with the revision runs.
-To find loci, we use \ecolocator's predicted locations
-as the covariate for population structure
-in a genotype--environment association test
+To find loci, we use a genotype--environment association test
+that corrects for population structure with \ecolocator's predicted locations
 (location-corrected GEA; Methods).
-We compared it with LFMM2, \texttt{WZA}, the top-candidate method,
-and Kendall's $\tau_b$ without a correction,
-mainly at the level of 10~kb windows (Methods; \Cref{fig:gea-comparison}).
+We compared it with LFMM2, \texttt{WZA}, and the top-candidate method
+at the level of 10~kb windows for the locally adapted windows (Methods; \Cref{fig:gea-comparison})
+and also for windows with a major QTL or any QTL and in every simulation condition
+(\Cref{fig:gea-comparison-supp,fig:gea-compact}; Supplementary Data~S2).
+As a reference, we also ran Kendall's $\tau_b$ without a correction for population structure,
+the single-SNP statistic from which \texttt{WZA} and the top-candidate method are built;
+it found false windows in every replicate without local adaptation (\Cref{tab:null}),
+so we do not show it in \Cref{fig:gea-comparison}.
 
+The location-corrected GEA ranked locally adapted windows best
+in all four regimes of \Cref{fig:gea-comparison},
+with a mean AUC-PR of 0.62--0.71 in the three architectures,
+against 0.59--0.70 for LFMM2 with $K = 5$, 0.52--0.63 for the top-candidate method,
+and 0.41--0.46 for \texttt{WZA}.
+Its lead over LFMM2 was small (it ranked the windows better in 48--53\% of the replicates),
+whereas it ranked them better than the top-candidate method and \texttt{WZA}
+in 63--68\% and 83--86\% of the replicates (\Cref{fig:gea-comparison}).
+In the Wright--Fisher simulations, every method ranked these windows almost perfectly (0.96--1.00).
+Across all 30 simulation conditions,
+the location-corrected GEA ranked locally adapted windows
+better than the top-candidate method and \texttt{WZA} in every condition
+(AUC-PR higher by 0.02--0.14 and 0.04--0.73),
+and as well as LFMM2 with the better $K$ (from 0.02 below to 0.06 above; \Cref{fig:gea-compact}).
+For windows with any QTL,
+most of which hold only QTL that contribute little to local adaptation
+(in architectures 1--3, about 6\% of windows are locally adapted,
+against 20--52\% that hold any QTL),
+the top-candidate method ranked better than the GEA's strongest SNP
+in 7 of the 30 conditions, by up to 0.08
+(in architectures 2 and 3, AUC-PR 0.62 and 0.71, against 0.54 and 0.64).
+The GEA's Simes window test, which also combines the SNPs of a window,
+trailed the top-candidate method in only 3 conditions, by at most 0.03
+(\Cref{fig:gea-comparison-supp,fig:gea-compact}).
+
+At $q < 0.05$, the location-corrected GEA found more locally adapted windows
+than LFMM2, \texttt{WZA}, or the top-candidate method in every steady-state condition
+(power 0.64--0.96, against 0.53--0.81 for LFMM2 with $K = 5$; \Cref{tab:gea-steady}),
+whereas \texttt{WZA} and the top-candidate method found few (power at most 0.24 and 0.47).
+Its realized false-discovery rate,
+counting hits on or next to a QTL window as true,
+was above the nominal 5\% but similar to that of LFMM2 (0.08--0.20, against 0.04--0.18),
+and its Simes window test lowered it to 0.03--0.13.
+Without local adaptation, it found a false window in 4--6\% of the replicates,
+LFMM2 in 0--5\%, and \texttt{WZA} and the top-candidate method in 19--40\% (\Cref{tab:null}).
+
+In the series across the threshold for stable local adaptation,
+locus discovery weakened as the QTL mutation rate increased (\Cref{tab:polygenicity}).
 For windows with a major QTL,
-the location-corrected GEA ranked as well as LFMM2 with the better $K$
-in every condition (AUC-PR within 0.03; 0.50--0.84),
-without a choice of $K$,
-and better than \texttt{WZA} (0.25--0.61)
-and the top-candidate method (0.50--0.74).
-At $q < 0.05$, it had the most power of all the methods
-except the uncorrected $\tau_b$
-in 8 of the 11 conditions of \Cref{tab:supptable2}
-(0.11--0.63 for windows with any QTL);
-in the other three, all at $\sigma_D = 0.1$
-($\sigma_K = 0.5$ with architectures 1 and 2, and $\sigma_K = 0.7$),
-LFMM2 with $K = 5$ had at most 0.02 more.
-The location-corrected GEA's false-discovery rate was 0.08--0.28,
-against 0.05--0.22 for LFMM2 with $K = 5$;
-its Simes window test lowered the false-discovery rate to 0.04--0.20.
-\texttt{WZA} and the top-candidate method found few windows
-(power at most 0.08).
-Without local adaptation (\Cref{tab:null}),
-the location-corrected GEA found a false window in 0--8\% of the replicates,
-LFMM2 in 0--5\%,
-\texttt{WZA} in 19--23\%,
-and the top-candidate method in 35--40\%.
-Across the threshold for stable local adaptation (\Cref{tab:polygenicity}),
-locus discovery weakened for every method:
-for windows with a major QTL,
-the power of the location-corrected GEA fell from 0.98 to 0.14
-as the QTL mutation rate increased.
-At the lowest rate, where all QTL arise in one 20~kb region,
-both the location-corrected GEA and LFMM2 with $K = 5$ found many windows without a QTL
-(false-discovery rates 0.71 and 0.53, respectively),
-likely because strong selection on a few sites
-gives linkage disequilibrium along the 1~Mb chromosome.
-When the environment was collinear with location (\Cref{tab:spatial}),
-the location-corrected GEA lost most of its signal at $\sigma_D = 0.1$
-(power 0.07, against 0.33 for LFMM2).
+the power of the location-corrected GEA fell from 1.00 to 0.16,
+that of LFMM2 from 0.99 to 0.08,
+and that of the top-candidate method from 0.77 to 0.02,
+while \texttt{WZA} found few of these windows at any rate (power at most 0.14).
+When the optimum was a planar gradient, and so collinear with location,
+the location-corrected GEA kept most of its power
+(0.39 at $\sigma_D = 0.1$, against 0.44--0.54 on the other maps and 0.33 for LFMM2;
+\Cref{tab:spatial}),
+because it weights the spatial patterns of the predicted location
+by how strongly the genome follows them rather than removing them (Methods).
 
-\ecolocator's attribution ranked QTL about as well as the GEAs
-(window-level AUC-PR for major QTL 0.53--0.85;
-at the SNP level it was the highest single-SNP score
-in 8 of the 11 conditions, AUC-PR 0.08--0.27),
-but it has no null distribution (previous section),
-so we compare it by ranking only.
-In the discrete-space Wright--Fisher simulations,
-the attribution recovered adaptive loci well:
-pooled over the 27 replicates with attribution output,
-its AUC-PR was 0.73,
-against 0.50 for \texttt{WZA}
-and 0.07 for the top-candidate method
-(random expectation 0.015).
-The mean AUC-PR per replicate was 0.78, 0.62, and 0.10,
-and the attribution ranked adaptive loci higher than \texttt{WZA}
-in 21 of the 27 replicates.
+\ecolocator's attribution ranked windows with a major QTL less well than the location-corrected GEA
+in 8 of the 11 steady-state conditions (AUC-PR up to 0.13 lower, and at most 0.02 higher in the other three)
+and single SNPs about as well (0.08--0.26, against 0.09--0.26);
+in the Wright--Fisher simulations, it ranked locally adapted windows far less well
+(0.55, against 0.96--1.00).
+The attribution has no null distribution (previous section),
+so we use it to describe what \ecolocator's predictions rest on,
+not to find loci.
 
 \begin{figure}[H]
-    \adjustimage{width=1.1\textwidth,center}{figures/GEAcomparisonfig.pdf}
-    \caption{AUC-PR curve comparison between SHAP, \texttt{WZA}, and top-candidate methods.
-    Each column represents a different simulation regime. \textbf{Column a)} represents
-    genetic architecture 1, \textbf{Column b)} represents genetic architecture 2,
-    and \textbf{Column c)} represents genetic architecture 3. \textbf{Column d)}
-    represents the Wright--Fisher, discrete-space simulation regime. The top row
-    shows violin plots of per-replicate AUC-PR values, where each point represents
-    one simulation replicate, the horizontal bar indicates the mean, and the
-    annotated value gives the mean AUC-PR for each method; this view captures
-    replicate-to-replicate variability in performance. The bottom row shows
-    precision-recall curves constructed by pooling SNPs across all simulation
-    replicates within each regime, with the annotated AUC-PR giving the area
-    under each pooled curve; this reflects global discriminatory performance
-    and is not directly comparable to the per-replicate means shown above. In all panels,
-    purple indicates \ecolocator\texttimes{}SHAP, yellow indicates \texttt{WZA},
-    and blue indicates the top-candidate method.}
+    \adjustimage{width=1.1\textwidth,center}{figures/Fig4_GEA.pdf}
+    \caption{\textbf{The location-corrected GEA compared with other GEA methods.}
+    How well each method ranks locally adapted 10~kb windows
+    (windows whose QTL sites together contribute more than 0.005 to local adaptation; Methods),
+    for genetic architectures 1--3 at $\sigma_D = 0.1$ and $\sigma_K = 0.5$
+    (\textbf{a}--\textbf{c}; the QTL regions of the 1~Mb chromosome are drawn above each column)
+    and in the discrete-space Wright--Fisher simulations
+    (\textbf{d}; triangles mark the 12 QTL).
+    Each regime has 100 replicates, and every method is scored on the same replicates.
+    Top, AUC-PR of each replicate (points; $\mu$, mean).
+    A replicate holds a median of 6 locally adapted windows (range 1--12) in architectures 1--3
+        and 11.5 (9--12) in the Wright--Fisher simulations,
+    so replicates with few true windows give the lowest values.
+    On the same replicates, the location-corrected GEA ranked the windows better than LFMM2
+    in 48--53\% of replicates in architectures 1--3 (paired Wilcoxon $p = 0.4$, 0.1, and 0.03),
+    and better than the top-candidate method and \texttt{WZA} in 63--68\% and 83--86\%
+    ($p \leq 3 \times 10^{-4}$).
+    Bottom, precision--recall curves pooled over replicates
+    (scores ranked within each replicate), with their AUC-PR;
+    pooled and per-replicate values are not directly comparable.
+    \ecolocator, the location-corrected GEA (pink); LFMM2 with $K = 5$ (gray);
+    \texttt{WZA} (yellow); top-candidate method (blue);
+    dashed line, random baseline.}
     \label{fig:gea-comparison}
-\end{figure}
-
+    \end{figure}
 
 \subsection{Predicting suitable environments
 for coastal \dfir using \ecolocator}
@@ -2432,7 +2446,7 @@ receive high attribution for climate simply because they predict location.
 The attribution itself does not ask whether a locus carries environmental
 signal beyond what spatial structure explains.
 The location-corrected GEA does (Methods, \textit{Location-corrected GEA}):
-it uses \ecolocator's predicted location as the covariate for structure.
+it corrects for population structure with \ecolocator's predicted location.
 We therefore find loci with the location-corrected GEA,
 and use the attribution to describe how \ecolocator predicts.
 
@@ -2951,6 +2965,46 @@ consistent with their conclusion that summer drought matters less than winter te
     top-candidate under both regimes, both pooled and at the per-replicate level.}
     \label{fig:gea-comparison-regimes}
 \end{figure}
+
+%%%%%% Supplemental Table: GEA power and FDR, steady-state simulations %%%%%%
+\begin{table}[ht]
+  \centering
+  \caption{\textbf{Power and false-discovery rate of the GEA methods in the steady-state simulations.}
+  Means over 100 replicates per row, at $q < 0.05$, at the level of 10~kb windows.
+  Power, share of the locally adapted windows (Methods) that are hits;
+  FDR, share of hits that are false, counting a hit as true
+  when its window or a neighboring window holds a QTL site.
+  Arch., genetic architecture; $^{*}$, regimes shown in \Cref{fig:gea-comparison}.
+  GEA, location-corrected GEA; Simes, its window test; LFMM2 with $K = 5$;
+  Top-cand., top-candidate method;
+  $\tau_b$, Kendall's $\tau_b$ without a correction for population structure.
+  Supplementary Data~S2 gives AUC-PR, power, and FDR
+  for every condition, kind of true positive, and method.}
+  \label{tab:gea-steady}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lll cccccc cccccc@{}}
+  \hline
+  & & & \multicolumn{6}{c}{\textbf{Power}} & \multicolumn{6}{c}{\textbf{FDR}} \\
+  \cline{4-9} \cline{10-15}
+  $\boldsymbol{\sigma_D}$ & $\boldsymbol{\sigma_K}$ & \textbf{Arch.}
+  & GEA & Simes & LFMM2 & \texttt{WZA} & Top-cand. & $\tau_b$
+  & GEA & Simes & LFMM2 & \texttt{WZA} & Top-cand. & $\tau_b$ \\
+  \hline
+  0.1 & 0.3 & 1 & 0.84 & 0.78 & 0.70 & 0.03 & 0.27 & 1.00 & 0.20 & 0.13 & 0.18 & 0.07 & 0.09 & 0.78 \\
+  0.1 & 0.5 & 1$^{*}$ & 0.91 & 0.86 & 0.80 & 0.08 & 0.28 & 1.00 & 0.16 & 0.08 & 0.14 & 0.02 & 0.01 & 0.78 \\
+  0.1 & 0.5 & 2$^{*}$ & 0.80 & 0.74 & 0.70 & 0.10 & 0.28 & 1.00 & 0.19 & 0.13 & 0.14 & 0.01 & 0.01 & 0.64 \\
+  0.1 & 0.5 & 3$^{*}$ & 0.64 & 0.61 & 0.53 & 0.05 & 0.19 & 1.00 & 0.10 & 0.06 & 0.06 & 0.03 & 0.01 & 0.37 \\
+  0.1 & 0.7 & 1 & 0.88 & 0.84 & 0.76 & 0.13 & 0.27 & 1.00 & 0.11 & 0.06 & 0.09 & 0.04 & 0.01 & 0.78 \\
+  0.3 & 0.3 & 1 & 0.93 & 0.88 & 0.78 & 0.04 & 0.24 & 1.00 & 0.17 & 0.10 & 0.13 & 0.01 & 0.01 & 0.78 \\
+  0.3 & 0.5 & 1 & 0.93 & 0.90 & 0.81 & 0.10 & 0.33 & 1.00 & 0.12 & 0.06 & 0.09 & 0.02 & 0.01 & 0.78 \\
+  0.3 & 0.7 & 1 & 0.93 & 0.90 & 0.76 & 0.17 & 0.36 & 1.00 & 0.09 & 0.04 & 0.10 & 0.01 & 0.01 & 0.78 \\
+  0.5 & 0.3 & 1 & 0.96 & 0.94 & 0.73 & 0.07 & 0.30 & 1.00 & 0.14 & 0.09 & 0.06 & 0.02 & 0.00 & 0.79 \\
+  0.5 & 0.5 & 1 & 0.96 & 0.95 & 0.80 & 0.13 & 0.35 & 1.00 & 0.10 & 0.04 & 0.08 & 0.03 & 0.00 & 0.78 \\
+  0.5 & 0.7 & 1 & 0.96 & 0.94 & 0.78 & 0.24 & 0.47 & 1.00 & 0.08 & 0.03 & 0.04 & 0.04 & 0.00 & 0.78 \\
+  \hline
+  \end{tabular}
+\end{table}
 
 %%%%%% Supplemental Figure 9 %%%%%%
 \begin{figure}[H]

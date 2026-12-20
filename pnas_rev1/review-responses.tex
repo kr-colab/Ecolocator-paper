@@ -86,8 +86,8 @@ and which score-penalty fit is kept.
 In the location-corrected GEA that we add in this revision,
 each individual's predicted location comes from a model that did not see that individual,
 so its own environmental values never affect it.
-The predicted location therefore describes population structure
-and can serve as the GEA's structure covariate.
+The predicted location therefore describes population structure,
+and the GEA corrects for structure with it.
 Second, the SHAP attribution of each covariate splits into a part through the
 polygenic score (the score and the correction head's use of it)
 and a part through the predicted location,
