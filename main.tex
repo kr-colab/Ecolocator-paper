@@ -3325,23 +3325,25 @@ comes from sites that already segregated at tick 100,000.
 \ecolocator predicts the environment and location about equally well
 at every level
 ($R^2$ 0.69--0.71 and 0.91--0.92).
-Locus discovery weakens across the transition:
-for windows with a major QTL,
-the power of the location-corrected GEA is 0.98 and 0.89
-below the transition and 0.50 and 0.14 above it,
+Locus discovery weakens across the transition.
+For windows with a major QTL,
+the power of the location-corrected GEA is 1.00 and 0.93
+below the transition and 0.56 and 0.16 above it,
 and that of LFMM2 falls from 0.99 to 0.08.
 \texttt{WZA} finds few of these windows at any level (power at most 0.14),
 and the top-candidate method few above $U = 2 \times 10^{-4}$
 (at most 0.25).
 At $U = 2 \times 10^{-4}$, where one 20~kb window holds all QTL,
-the false-discovery rate of the corrected GEA is 0.71,
-and in an average replicate 49\% of its hits lie more than one window
+the false-discovery rate of the corrected GEA is 0.77,
+and in an average replicate 58\% of its hits lie more than one window
 from any window with a QTL site.
 LFMM2 has the same problem
 (false-discovery rate 0.59 with $K = 1$ and 0.53 with $K = 5$;
 0.35 and 0.32 when windows next to a QTL window count as true).
 Above the transition, \ecolocator's attribution ranks the major QTL
-slightly higher than the GEAs.
+slightly higher than the GEAs 
+(AUC-PR 0.68 and 0.58, against 0.64 and 0.54 for the location-corrected GEA
+and 0.62 and 0.49 for LFMM2).
 
 \begin{table}[ht]
   \centering
@@ -3387,10 +3389,10 @@ slightly higher than the GEAs.
   & \multicolumn{2}{c}{$\boldsymbol{R^2}$} & \multicolumn{4}{c}{\textbf{Power, major QTL}} & \multicolumn{3}{c}{\textbf{AUC-PR, major QTL}} \\
   $\boldsymbol{U}$ & \textbf{Env.} & \textbf{Loc.} & \textbf{Corr.\ GEA} & \textbf{LFMM2} & \textbf{WZA} & \textbf{Top-cand.} & \textbf{SHAP} & \textbf{Corr.\ GEA} & \textbf{LFMM2} \\
   \hline
-  $2 \times 10^{-4}$ & 0.69 & 0.92 & 0.98 & 0.99 & 0.04 & 0.77 & 0.90 & 0.91 & 0.92 \\
-  $2 \times 10^{-3}$ & 0.71 & 0.92 & 0.89 & 0.81 & 0.14 & 0.25 & 0.78 & 0.80 & 0.79 \\
-  $5 \times 10^{-3}$ & 0.71 & 0.92 & 0.50 & 0.36 & 0.05 & 0.10 & 0.68 & 0.63 & 0.62 \\
-  $10^{-2}$          & 0.71 & 0.91 & 0.14 & 0.08 & 0.01 & 0.02 & 0.58 & 0.52 & 0.49 \\
+  $2 \times 10^{-4}$ & 0.69 & 0.92 & 1.00 & 0.99 & 0.04 & 0.77 & 0.90 & 0.93 & 0.92 \\
+  $2 \times 10^{-3}$ & 0.71 & 0.92 & 0.93 & 0.81 & 0.14 & 0.25 & 0.78 & 0.81 & 0.79 \\
+  $5 \times 10^{-3}$ & 0.71 & 0.92 & 0.56 & 0.36 & 0.05 & 0.10 & 0.68 & 0.64 & 0.62 \\
+  $10^{-2}$          & 0.71 & 0.91 & 0.16 & 0.08 & 0.01 & 0.02 & 0.58 & 0.54 & 0.49 \\
   \hline
   \end{tabular}
 \end{table}
