@@ -2435,8 +2435,12 @@ covaries with geography, non-causal but spatially structured loci can still
 receive high attribution for climate simply because they predict location.
 The attribution itself does not ask whether a locus carries environmental
 signal beyond what spatial structure explains.
-The location-corrected GEA does (Methods, \textit{Location-corrected GEA}):
-it corrects for population structure with \ecolocator's predicted location.
+The location-corrected GEA does (Methods, \textit{Location-corrected GEA}).
+It corrects for population structure with \ecolocator's predicted location,
+and because it weights the spatial patterns of that location
+by how strongly the genome follows them rather than removing them,
+it keeps most of its power when the environment follows location
+(on planar-gradient maps at $\sigma_D = 0.1$, 0.39, against 0.33 for LFMM2; \Cref{tab:spatial}).
 We therefore find loci with the location-corrected GEA,
 and use the attribution to describe how \ecolocator predicts.
 
@@ -2489,16 +2493,16 @@ does not resolve this fundamental ambiguity;
 high environmental prediction accuracy
 could reflect true adaptive signal, demographic history,
 or both.
-The same confounding limits the location-corrected GEA.\llabel{gradientlimit}
-When the environment changes steadily across space,
-\ecolocator's predicted location also predicts the environment,
-and correcting for it removes most of the adaptive signal
-when dispersal is low:
-on maps where the optimum is a planar gradient,
-97--98\% of \ecolocator's environment prediction goes through
-the predicted location,
-and at $\sigma_D = 0.1$ the corrected GEA has power 0.07,
-against 0.33 for LFMM2 (\Cref{tab:spatial}).
+The same ambiguity applies to the location-corrected GEA.\llabel{gradientlimit}
+It asks whether a SNP follows the environment more steeply
+than the genome follows the same spatial patterns,
+and neutral processes such as allele surfing can produce such clines at a few loci.
+Its realized false-discovery rate was also above the nominal 5\%
+(0.08--0.20 in the steady-state simulations, counting hits next to a QTL window as true),
+and higher when all QTL arose in one 20~kb region
+(0.58 by the same count;
+Supplement, \textit{Polygenic architectures across the threshold for stable local adaptation}),
+so its hits are candidates rather than confirmed targets of selection.
 Third, our simulations use a simplified landscape
 with a single environmental axis
 and a modest genome size.
