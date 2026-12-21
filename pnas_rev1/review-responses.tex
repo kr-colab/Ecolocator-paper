@@ -476,24 +476,24 @@ $10^{-2}$ in our model.
 \textit{How \ecolocator works across the transition.}
 \begin{itemize}
 \item The prediction of the environment does not change across the
-  transition: covariate $R^2$ is 0.69--0.71 at every $U$, and location
+  transition: environment $R^2$ is 0.69--0.71 at every $U$, and location
   $R^2$ 0.91--0.92.
-\item Locus discovery weakens across the transition for every method. For
+\item Locus discovery weakens across the transition. For
   windows with a major QTL, the power of the location-corrected GEA at
-  $q < 0.05$ is 0.98 and 0.89 below the transition and 0.50 and 0.14
+  $q < 0.05$ is 1.00 and 0.93 below the transition and 0.56 and 0.16
   above it, and that of LFMM2 ($K = 5$) falls from 0.99 to 0.08. WZA
   finds few of these windows at any $U$ (power at most 0.14), and the
   top-candidate method few above $U = 2\times10^{-4}$ (at most 0.25).
 \item The SHAP attribution still ranks the largest contributors to local
   adaptation slightly higher than the GEAs above the transition
   (window-level AUC-PR for major QTL: 0.68 and 0.58 at
-  $U = 5\times10^{-3}$ and $10^{-2}$, against 0.63 and 0.52 for the
-  corrected GEA). This shows that the prediction draws on the QTL. We do
+  $U = 5\times10^{-3}$ and $10^{-2}$, against 0.64 and 0.54 for the
+  location-corrected GEA). This shows that the prediction draws on the QTL. We do
   not use the attribution to find loci, because it has no null
   distribution: in new simulations without local adaptation, the largest
   attribution is still 3.9--5.2 times the median, and these ratios overlap
   with those of the runs with local adaptation, while the
-  location-corrected GEA finds a false window in at most 8\% of the
+  location-corrected GEA finds a false window in at most 6\% of the
   replicates (\Cref{tab:null}).
 \end{itemize}
 
@@ -501,10 +501,16 @@ $10^{-2}$ in our model.
 environment is a planar gradient, and thus collinear with location
 (\Cref{tab:spatial}). There, \ecolocator predicts the
 environment almost entirely through the predicted location (97--98\% of
-the attribution goes through that path), and the location-corrected GEA
-loses most of its signal: power 0.07 at $\sigma_D = 0.1$, against 0.33
-for LFMM2 ($K = 5$). We now state this limit in the Discussion
-\llname{gradientlimit}.}
+the attribution goes through that path).
+The location-corrected GEA nevertheless keeps most of its power
+(0.39 and 0.44 at $\sigma_D = 0.1$ and 0.3, against 0.33 and 0.38 for LFMM2 with $K = 5$),
+and its false-discovery rate there is its lowest on any map set
+(0.02 and 0.04, counting hits next to a QTL window as true; Supplementary Data~S1).
+It weights the spatial patterns of the predicted location
+by how strongly the genome follows them, rather than removing them
+(Methods, \textit{Location-corrected GEA}).
+Neutral processes such as allele surfing can still produce steep clines at a few loci,
+so we treat its hits as candidates (Discussion \llname{gradientlimit}).}
 
 % Reviewer 1 point #6
 \begin{point}{} % 100th percentile seed-zone range is too generous
