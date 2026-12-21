@@ -566,7 +566,7 @@ correcting for population structure with the leave-one-out predicted locations o
 using \texttt{ecolocator gea} (Methods, \textit{Location-corrected GEA}).
 \end{enumerate}
 
-% TODO (JR): add optional steps for the two CLI commands not yet
+% TODO (JR): add optional steps for the CLI commands not yet
 % covered here, once the genomic offset section is written:
 %   - ecolocator offset: genomic offsets of samples to target sites
 %     (common gardens, future climates); covariates weighted by
@@ -577,9 +577,11 @@ using \texttt{ecolocator gea} (Methods, \textit{Location-corrected GEA}).
 %   paragraph if the numbering changes.
 
 The predicted coordinates and environmental values from steps 3--4 provide 
-continuous estimates of geographic and climatic origin, and SHAP attributions 
-from step 5 can be used to identify loci contributing most strongly to each prediction.
-More details are given below. 
+continuous estimates of geographic and climatic origin,
+the SHAP attributions from step 5 show which loci each prediction rests on,
+and the GEA of step 6 tests each SNP for association with the environment
+after correcting for population structure.
+More details are given below.
 
 \section{Methods}
 
@@ -1702,7 +1704,7 @@ because it weights the spatial patterns of the predicted location
 by how strongly the genome follows them rather than removing them (Methods).
 
 \ecolocator's attribution ranked windows with a major QTL less well than the location-corrected GEA
-in 8 of the 11 steady-state conditions (AUC-PR up to 0.13 lower, and at most 0.02 higher in the other three)
+in 8 of the 11 steady-state conditions (AUC-PR up to 0.13 lower, and at most 0.01 higher in the other three)
 and single SNPs about as well (0.08--0.26, against 0.09--0.26);
 in the Wright--Fisher simulations, it ranked locally adapted windows far less well
 (0.55, against 0.96--1.00).
@@ -3702,7 +3704,8 @@ in at most 6\% of these replicates, can.
 \subsection*{Supplementary Data}
 
 \textbf{Supplementary Data S1 (separate file).}
-AUC-PR, power, and false-discovery rate of each GEA method
+AUC-PR, power, and false-discovery rate of each GEA method,
+and AUC-PR of \ecolocator's attribution,
 in every simulation condition and for four kinds of true positive,
 at the level of 10~kb windows (Methods, \textit{Comparing \ecolocator to other GEA methods}).
 An accompanying file defines the columns.

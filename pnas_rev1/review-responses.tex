@@ -628,17 +628,21 @@ In every condition, the location-corrected GEA ranked these windows better
 than either method on demes (AUC-PR higher by 0.06--0.72).
 
 The large differences in performance that the reviewer noted came from our submitted comparison,
-in which \ecolocator's attribution ranked the loci better than \texttt{WZA}.
-That result does not hold in the revision.
+in which \ecolocator's attribution ranked the loci better than \texttt{WZA} and the top-candidate method.
 For the submission we ran the \texttt{WZA} script with \texttt{-{}-empiricalP},
 so it used the parametric $p$-values of Kendall's $\tau_b$ as they were;
 we now let the script turn them into empirical $p$-values, as its documentation describes.
-With this change, on new simulations with 100 replicates, with the revised network,
-and with locally adapted windows as true positives,
-every GEA method ranks the locally adapted windows of the Wright--Fisher simulations almost perfectly
-(AUC-PR 0.96--1.00), and the attribution ranks them less well (0.55).
+With this change, new simulations with 100 replicates, the revised network,
+and locally adapted windows as true positives,
+the result reversed in the Wright--Fisher simulations, which follow the design of \citet{booker_wza_2024}.
+There, every GEA method now ranks these windows almost perfectly (AUC-PR 0.96--1.00),
+and the attribution ranks them less well (0.55).
 These changes came together, so we cannot attribute the reversal to one of them.
-We therefore no longer use the attribution to find loci (point \textit{1.16}).
+In our continuous-space simulations, the attribution still ranks these windows better than \texttt{WZA}
+in all 29 conditions (by 0.06--0.71) and better than the top-candidate method in 27,
+but less well than the location-corrected GEA in 25 (Supplementary Data~S1).
+Because the attribution also has no null distribution,
+we no longer use it to find loci (point \textit{1.16}).
 As the reviewer suggests, we also added LFMM2, with $K = 1$ and $K = 5$
 (Methods, \textit{LFMM2}); we summarize that comparison in our reply to point \textit{1.1}.}
 
