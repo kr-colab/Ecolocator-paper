@@ -10,6 +10,7 @@
 \usepackage{amsmath}
 \usepackage{lineno}
 \usepackage[export]{adjustbox}
+\usepackage{array}
 \usepackage{float}
 \usepackage[labelfont=bf,justification=raggedright,singlelinecheck=false]{caption}
 \usepackage{fancyhdr}
@@ -3253,7 +3254,7 @@ consistent with their conclusion that summer drought matters less than winter te
   SNPs significant in the location-corrected GEA ($q < 0.05$)
   and among the 189 SNPs with the highest total attribution for the same climate variable (Methods);
   four SNPs are candidates for both MSP and SHM (values given as MSP / SHM).
-  Chr.\ and position, on the DFv5.29 draft assembly;
+  Chr.\ and Mb, chromosome and position (megabases) on the DFv5.29 draft assembly;
   rank, the SNP's rank by mean $\lvert\mathrm{SHAP}\rvert$ for the variable among the 18,932 SNPs;
   annotation, from the SNP's source transcript (Methods, \textit{Functional annotation}):
   the best-matching gene or protein family,
@@ -3261,11 +3262,11 @@ consistent with their conclusion that summer drought matters less than winter te
   and -- for no annotation.
   Supplementary Data~S3 gives the full annotations.}
   \label{tab:dfir-candidates}
-  \small
+  \footnotesize
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}llrrllp{4.3cm}@{}}
+  \begin{tabular}{@{}llrrll>{\raggedright\arraybackslash}p{3.9cm}@{}}
   \hline
-  \textbf{Probe} & \textbf{Variable} & \textbf{Chr.} & \textbf{Position (Mb)} & \textbf{GEA $q$} & \textbf{Rank} & \textbf{Annotation} \\
+  \textbf{Probe} & \textbf{Variable} & \textbf{Chr.} & \textbf{Mb} & \textbf{GEA $q$} & \textbf{Rank} & \textbf{Annotation} \\
   \hline
   AX-124411435 & MCMT & 13 & 344.80 & $2.8 \times 10^{-14}$ & 11 & \textit{ELF3} family \\
   AX-118178327 & MCMT & 13 & 334.04 & $2.5 \times 10^{-11}$ & 6 & bHLH transcription factor, FAMA family \\
@@ -3291,7 +3292,7 @@ consistent with their conclusion that summer drought matters less than winter te
   AX-124417609 & MSP / SHM & 11 & 817.89 & $2.4 \times 10^{-3}$ / $4.7 \times 10^{-3}$ & 5 / 6 & Unknown function \\
   AX-118156208 & MSP / SHM & 11 & 814.34 & 0.041 / 0.011 & 8 / 8 & UDP-glycosyltransferase \\
   AX-118166601 & SHM & 9 & 810.55 & 0.030 & 183 & Lysophosphatidyl acyltransferase \\
-  AX-124408412 & SHM & 11 & 819.72 & 0.030 & 9 & Oligosaccharyltransferase/Mg-transporter family \\
+  AX-124408412 & SHM & 11 & 819.72 & 0.030 & 9 & Oligosaccharyltransferase\slash Mg-transporter family \\
   AX-124422584 & SHM & 11 & 814.67 & 0.030 & 10 & -- \\
   AX-124401297 & SHM & 9 & 46.78 & 0.037 & 187 & WRKY transcription factor \\
   \hline
