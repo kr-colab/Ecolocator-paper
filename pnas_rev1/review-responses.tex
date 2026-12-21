@@ -210,17 +210,28 @@ with LFMM2 (Methods, \textit{Comparing \ecolocator to other GEA methods}),
 and also with Kendall's $\tau_b$, WZA, and the top-candidate method. For WZA
 and the top-candidate method we followed the documented use of the script,
 and we added a version on the allele frequencies of sampled demes, the
-design we believe that WZA was built for (point \textit{1.9}). The location-corrected GEA
-ranks windows with a major QTL as well as LFMM2 (having selected of $K$), 
-and it needs no choice of $K$. Leaving out the uncorrected $\tau_b$, which
-found false windows in every null replicate, It has the most power at $q < 0.05$ in 8
-of 11 simulation conditions we tested. Without local adaptation, it finds a false window in 0--8\% of
-replicates, against 0--5\% for LFMM2, 19--23\% for WZA, and 35--40\% for the top-candidate
-method (\Cref{tab:null}). Its limit is an environment collinear with
-location, where the correction also removes adaptive signal
-(\Cref{tab:spatial}; Discussion \llname{gradientlimit}). We've decided to use SHAP
-attribution to interrogate the prediction and is not as a formal test (points
-\textit{1.2} and \textit{1.16}).
+design we believe that WZA was built for (point \textit{1.9}).
+To find loci, we added a location-corrected GEA,
+which tests each SNP against the environment
+and corrects for population structure with \ecolocator's predicted locations
+(Methods, \textit{Location-corrected GEA}).
+Across our 30 simulation conditions, it ranks locally adapted windows
+as well as LFMM2 with the better choice of $K$
+(AUC-PR from 0.02 below to 0.06 above), without needing a choice of $K$,
+and better than WZA and the top-candidate method in every condition.
+At $q < 0.05$, it finds more locally adapted windows than LFMM2, WZA, or the top-candidate method
+in all 11 steady-state conditions
+(power 0.64--0.96, against 0.53--0.81 for LFMM2 with $K = 5$; \Cref{tab:gea-steady}).
+Without local adaptation, it finds a false window in 4--6\% of replicates,
+against 0--5\% for LFMM2, 19--23\% for WZA, 35--40\% for the top-candidate method,
+and every replicate for the uncorrected $\tau_b$ (\Cref{tab:null}).
+Its realized false-discovery rate is above the nominal 5\%
+but similar to that of LFMM2 (0.08--0.20, against 0.04--0.18),
+so we treat its hits as candidates (Discussion \llname{gradientlimit}).
+It also keeps most of its power when the environment is a planar gradient, collinear with location
+(0.39 at $\sigma_D = 0.1$, against 0.44--0.54 on the other maps and 0.33 for LFMM2; \Cref{tab:spatial}).
+We've decided to use SHAP attribution to interrogate the prediction, not as a formal test
+(points \textit{1.2} and \textit{1.16}).
 
 \textit{Simulation parameters.} We now give the population sizes, mutation
 rates, and run lengths, and we relate the QTL mutation rate and effect sizes
