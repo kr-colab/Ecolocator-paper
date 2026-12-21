@@ -1640,7 +1640,7 @@ that corrects for population structure with \ecolocator's predicted locations
 We compared it with LFMM2, \texttt{WZA}, and the top-candidate method
 at the level of 10~kb windows for the locally adapted windows (Methods; \Cref{fig:gea-comparison})
 and also for windows with a major QTL or any QTL and in every simulation condition
-(\Cref{fig:gea-comparison-supp,fig:gea-compact}; Supplementary Data~S2).
+(\Cref{fig:gea-comparison-supp,fig:gea-compact}; Supplementary Data~S1).
 As a reference, we also ran Kendall's $\tau_b$ without a correction for population structure,
 the single-SNP statistic from which \texttt{WZA} and the top-candidate method are built;
 it found false windows in every replicate without local adaptation (\Cref{tab:null}),
@@ -1745,7 +1745,7 @@ and genotyped at 18,932 SNPs.
 For each tree we predicted geographic origin along with three climate
 variables (MCMT, SHM, and MSP) known to structure local adaptation in this species,
 using leave-one-out cross-validation so that every prediction
-could be compared to a known value.
+could be compared to a known value (Supplementary Data~S2).
 
 \begin{figure}[H]
     \adjustimage{width=1.1\textwidth,center}{figures/fig5_dfir.pdf}
@@ -2003,7 +2003,7 @@ and the other annotated SHM candidates matched a WRKY transcription factor,
 a lysophosphatidyl acyltransferase,
 and an oligosaccharyltransferase/magnesium-transporter family protein.
 The other 15 candidates had no annotation or matched proteins of unknown function.
-The high-attribution sets and their annotations are given in Supplementary Data~S1;
+The high-attribution sets and their annotations are given in Supplementary Data~S3;
 because only these SNPs were annotated,
 we could not test whether particular functions are enriched in them relative to the genome,
 and relative to one another, no functional category was over-represented in any set
@@ -3009,7 +3009,7 @@ consistent with their conclusion that summer drought matters less than winter te
     and the Wright--Fisher simulations (WF).
     $^{*}$, conditions shown in \Cref{fig:gea-comparison,fig:gea-comparison-supp}.
     Each condition has 100 replicates, except 50 in the threshold series;
-    Supplementary Data~S2 gives every value.}
+    Supplementary Data~S1 gives every value.}
     \label{fig:gea-compact}
 \end{figure}
 
@@ -3025,7 +3025,7 @@ consistent with their conclusion that summer drought matters less than winter te
   GEA, location-corrected GEA; Simes, its window test; LFMM2 with $K = 5$;
   Top-cand., top-candidate method;
   $\tau_b$, Kendall's $\tau_b$ without a correction for population structure.
-  Supplementary Data~S2 gives AUC-PR, power, and FDR
+  Supplementary Data~S1 gives AUC-PR, power, and FDR
   for every condition, kind of true positive, and method.}
   \label{tab:gea-steady}
   \small
@@ -3256,7 +3256,7 @@ consistent with their conclusion that summer drought matters less than winter te
   the best-matching gene or protein family,
   ``unknown function'' for a match to an uncharacterized protein,
   and -- for no annotation.
-  Supplementary Data~S1 gives the full annotations.}
+  Supplementary Data~S3 gives the full annotations.}
   \label{tab:dfir-candidates}
   \small
   \setlength{\tabcolsep}{3pt}
@@ -3691,6 +3691,35 @@ in at most 6\% of these replicates, can.
   \hline
   \end{tabular}
 \end{table}
+
+%%%%%% Supplementary Data legends %%%%%%
+\subsection*{Supplementary Data}
+
+\textbf{Supplementary Data S1 (separate file).}
+AUC-PR, power, and false-discovery rate of each GEA method
+in every simulation condition and for four kinds of true positive,
+at the level of 10~kb windows (Methods, \textit{Comparing \ecolocator to other GEA methods}).
+An accompanying file defines the columns.
+
+\textbf{Supplementary Data S2 (separate file).}
+Leave-one-out predictions for the 678 coastal \dfir{} trees.
+For each tree, the file gives its genotyping batch, missing-genotype rate,
+and source seed zone and elevation band;
+its true and predicted location and the distance between them;
+its true MCMT, MSP, and SHM, \ecolocator's predictions of them, and the Location+ClimateNA estimates;
+and the range, 98\% range, and median of each variable over its seed zone--elevation band
+(1981--2010 climate), from which \Cref{tab:table1,tab:table2,tab:supptable1} can be recomputed.
+An accompanying file defines the columns.
+
+\textbf{Supplementary Data S3 (separate file).}
+SNPs with high attribution or a significant location-corrected GEA in coastal \dfir{} (1,042 SNPs):
+the union of the 11 high-attribution sets of 189 SNPs and the SNPs with $q < 0.05$ in the GEA
+for MCMT, MSP, or SHM.
+For each SNP, the file gives its position on the DFv5.29 draft assembly,
+its attribution ranks, its GEA results, whether it is a candidate locus,
+and the functional annotation and needle expression of its source transcript
+(Methods, \textit{Functional annotation}; \citealp{cronn_transcription_2017}).
+An accompanying file defines the columns.
 
 % === Review Responses (extracted to a separate PDF by the Makefile) ===
 % Revision build only. Records the absolute page number where the
