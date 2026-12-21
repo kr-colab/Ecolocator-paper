@@ -604,7 +604,30 @@ I do think that a comparison with LFMM2 would be a good addition,
 given that many people still use that approach a lot.
 \end{point}
 
-\reply{TODO}
+\reply{We agree, and we now note this difference and test it.
+We ran \texttt{WZA} and the top-candidate method as the script's documentation describes,
+on individual genotypes, and also on the allele frequencies of sampled demes,
+as in \citet{booker_wza_2024}: squares of $1 \times 1$ units with at least 20 sampled individuals,
+20 individuals drawn from each
+(Methods, \textit{\texttt{WZA} and the top-candidate method}) \revref.
+On demes, both methods ranked locally adapted windows less well than on individual genotypes,
+\texttt{WZA} in 29 of our 30 simulation conditions (AUC-PR up to 0.15 lower)
+and the top-candidate method in all 30 (0.07--0.29 lower),
+and without local adaptation they found a false window in 16--34\% of the replicates,
+against 19--40\% on individuals (\Cref{tab:null}; Supplementary Data~S1).
+Our demes use at most 500 individuals (25 squares of 20),
+of the 740--1,740 that the steady-state runs hold,
+so they use less of the data than the analyses of individuals.
+On individuals, the two methods made few false discoveries
+but also found few locally adapted windows at $q < 0.05$
+(in the steady-state conditions, false-discovery rate at most 0.09,
+and power at most 0.24 for \texttt{WZA} and 0.47 for the top-candidate method; \Cref{tab:gea-steady});
+on demes, their power was at most 0.19 and 0.37,
+and the false-discovery rate of the top-candidate method rose to 0.22 (Supplementary Data~S1).
+In every condition, the location-corrected GEA ranked these windows better
+than either method on demes (AUC-PR higher by 0.06--0.72).
+As the reviewer suggests, we also added LFMM2, with $K = 1$ and $K = 5$
+(Methods, \textit{LFMM2}); we summarize that comparison in our reply to point \textit{1.1}.}
 
 % Reviewer 1 point #10
 \begin{point}{} % correlated climate variables; PCA
