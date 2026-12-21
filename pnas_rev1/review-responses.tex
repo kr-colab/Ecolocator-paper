@@ -86,8 +86,8 @@ and which score-penalty fit is kept.
 In the location-corrected GEA that we add in this revision,
 each individual's predicted location comes from a model that did not see that individual,
 so its own environmental values never affect it.
-The predicted location therefore describes population structure
-and can serve as the GEA's structure covariate.
+The predicted location therefore describes population structure,
+and the GEA corrects for structure with it.
 Second, the SHAP attribution of each covariate splits into a part through the
 polygenic score (the score and the correction head's use of it)
 and a part through the predicted location,
@@ -100,6 +100,29 @@ and the SHAP estimator (expected gradients) with its settings.
 
 TODO: which results were recomputed with the revised model and how they changed
 (simulations; \dfir{} leave-one-out and attribution, rerun with \texttt{attribute --by-path}).
+% Checklist for this section (from RERUN_FINAL/RUN_NOTES.md):
+% 1. Simulations: every condition rerun with the revised model (4 x 128 trunk).
+%    The revised network beats the submitted one on every steady condition
+%    (environment R^2 +0.02 to +0.17, location +0.003 to +0.05).
+% 2. Douglas-fir data:
+%    a. 678 trees from two genotyping batches (2015: 288; 2025: 390), one per maternal
+%       parent, no relatives closer than third degree (submission: 348 trees, with siblings).
+%    b. Climate targets: ClimateNA 1981--2010 at DEM elevations. The submitted values were
+%       also 1981--2010; the submitted text said 1971--2000 (see R2.12).
+%    c. Seed-zone climate: 1981--2010 summaries (Shalev et al. 2026), replacing 1961--1990.
+% 3. Douglas-fir results recomputed on the 678 trees with the revised model (10 x 256):
+%    leave-one-out predictions and attribution (attribute --by-path), Location+ClimateNA,
+%    Tables 1--2, regional comparisons, GEA, top sets and Manhattan plots (GEA PR).
+%    R^2 submitted -> revised: lon 0.75 -> 0.76, lat 0.83 -> 0.93, MCMT 0.72 -> 0.70,
+%    MSP 0.52 -> 0.43, SHM 0.54 -> 0.37.
+% 4. Errors in the submission, now corrected:
+%    a. Tables 1--2 were computed from a preliminary run's predictions, not the run whose
+%       R^2 was reported; revised tables use the same run as all other results.
+%    b. The Cascade-crest MCMT comparison (1.57 vs 1.03 C) could not be reproduced from any
+%       zone grouping, and the regional claims (coastal lowest MCMT error, Cascade lowest
+%       MSP/SHM error) did not hold; regions are now defined in the Methods and retested.
+% 5. New analyses (details in the replies): climate screen (R2.6, R1.10), learning curve,
+%    batch checks, seed-zone distance from band median (R1.6), location-corrected GEA.
 
 \noindent
 \textbf{Loss-weight figure removed.}
@@ -187,17 +210,28 @@ with LFMM2 (Methods, \textit{Comparing \ecolocator to other GEA methods}),
 and also with Kendall's $\tau_b$, WZA, and the top-candidate method. For WZA
 and the top-candidate method we followed the documented use of the script,
 and we added a version on the allele frequencies of sampled demes, the
-design we believe that WZA was built for (point \textit{1.9}). The location-corrected GEA
-ranks windows with a major QTL as well as LFMM2 (having selected of $K$), 
-and it needs no choice of $K$. Leaving out the uncorrected $\tau_b$, which
-found false windows in every null replicate, It has the most power at $q < 0.05$ in 8
-of 11 simulation conditions we tested. Without local adaptation, it finds a false window in 0--8\% of
-replicates, against 0--5\% for LFMM2, 19--23\% for WZA, and 35--40\% for the top-candidate
-method (\Cref{tab:null}). Its limit is an environment collinear with
-location, where the correction also removes adaptive signal
-(\Cref{tab:spatial}; Discussion \llname{gradientlimit}). We've decided to use SHAP
-attribution to interrogate the prediction and is not as a formal test (points
-\textit{1.2} and \textit{1.16}).
+design we believe that WZA was built for (point \textit{1.9}).
+To find loci, we added a location-corrected GEA,
+which tests each SNP against the environment
+and corrects for population structure with \ecolocator's predicted locations
+(Methods, \textit{Location-corrected GEA}).
+Across our 30 simulation conditions, it ranks locally adapted windows
+as well as LFMM2 with the better choice of $K$
+(AUC-PR from 0.02 below to 0.06 above), without needing a choice of $K$,
+and better than WZA and the top-candidate method in every condition.
+At $q < 0.05$, it finds more locally adapted windows than LFMM2, WZA, or the top-candidate method
+in all 11 steady-state conditions
+(power 0.64--0.96, against 0.53--0.81 for LFMM2 with $K = 5$; \Cref{tab:gea-steady}).
+Without local adaptation, it finds a false window in 4--6\% of replicates,
+against 0--5\% for LFMM2, 19--23\% for WZA, 35--40\% for the top-candidate method,
+and every replicate for the uncorrected $\tau_b$ (\Cref{tab:null}).
+Its realized false-discovery rate is above the nominal 5\%
+but similar to that of LFMM2 (0.08--0.20, against 0.04--0.18),
+so we treat its hits as candidates (Discussion \llname{gradientlimit}).
+It also keeps most of its power when the environment is a planar gradient, collinear with location
+(0.71 at $\sigma_D = 0.1$, against 0.88--0.92 on the other maps and 0.62 for LFMM2; \Cref{tab:spatial}).
+We've decided to use SHAP attribution to interrogate the prediction, not as a formal test
+(points \textit{1.2} and \textit{1.16}).
 
 \textit{Simulation parameters.} We now give the population sizes, mutation
 rates, and run lengths, and we relate the QTL mutation rate and effect sizes
@@ -240,24 +274,28 @@ the summed effect at site $i$ and the local optimum
 \citep{booker_structure_2024} \revref. A new mutation that selection has
 not yet sorted has a contribution near zero, so it no longer counts.
 
-We score every method against two sets of true positives built from these
-contributions: major QTL, the set of sites that together carry 80\% of
-$\sum_i |c_i|$, and locally adapted QTL, by the rule of
-\citet{booker_wza_2024} (summed contribution above 0.005). We keep the set
-of all QTL sites for comparison (Methods, \textit{Comparing \ecolocator to
-other GEA methods}). The Results now report the window-level comparisons
-for major QTL.
+We score every method against true positives built from these
+contributions: locally adapted QTL, by the rule of
+\citet{booker_wza_2024} (summed contribution above 0.005), and major QTL,
+the fewest sites that together carry 80\% of $\sum_i |c_i|$.
+We keep the set of all QTL sites for comparison,
+and in the false-discovery rate we count a hit as true
+when its window or a neighboring window holds a QTL site,
+since such a hit can be in LD with the QTL
+(Methods, \textit{Comparing \ecolocator to other GEA methods}).
+The main comparisons in the Results are now for locally adapted windows,
+and Supplementary Data~S1 gives every condition for each kind of true positive.
 % TODO: Figure 3 still compares all QTL sites with neutral sites; when it is
 % redrawn from the revision runs, say here what it shows.
 
 On the second point, we agree that a top 1\% always exists, and so we have changed our approach to
-longer use the SHAP attribution to call loci. As the reviewer points out, SHAP has no null distribution:
+no longer use the SHAP attribution to call loci. As the reviewer points out, SHAP has no null distribution:
 in simulations without local adaptation, a few SNPs still receive
 attributions several times the median, and these ratios overlap with those
 of the runs with local adaptation (\Cref{tab:null}; point \textit{1.16}).
 We now find loci with a test, the location-corrected GEA, which gives
-$q$-values and finds a false window in 0--8\% of the replicates without
-local adaptation.
+$q$-values and finds a false window in 4--6\% of the replicates without
+local adaptation, consistent with the nominal 5\%.
 
 We also added the new simulations the reviewer asked for. In a new series, the QTL
 mutation rate increases from $U = 2 \times 10^{-4}$ to $10^{-2}$, across the
@@ -266,9 +304,10 @@ not maintained (\Cref{tab:polygenicity}; point \textit{1.5}). At
 $U = 10^{-2}$, only 6\% of the local adaptation at the end of the run comes
 from sites that already segregated 100,000 ticks earlier. Local adaptation
 stays as strong, and \ecolocator predicts the environment as well
-($R^2$ 0.69--0.71), but locus discovery weakens for every method: for windows
-with a major QTL, the power of the location-corrected GEA falls from 0.98 to
-0.14, and that of LFMM2 from 0.99 to 0.08.}
+($R^2$ 0.69--0.71), but locus discovery weakens:
+for windows with a major QTL, the power of the location-corrected GEA falls from 1.00 to 0.16,
+that of LFMM2 from 0.99 to 0.08, and that of the top-candidate method from 0.77 to 0.02,
+while WZA finds few of these windows at any rate (power at most 0.14).}
 
 % Reviewer 1 point #3
 \begin{point}{} % provenance trials, edge populations, phylogeography; cite l. 665-667
@@ -289,7 +328,65 @@ Could you integrate what is known about the phylogeographic history of Douglas-f
 Lines 665-667 could use a citation to justify the choices of environments.
 \end{point}
 
-\reply{TODO}
+\reply{We agree that local adaptation may be weaker toward the edges of the range,
+and that \ecolocator should then predict the environment less well there.
+% TODO (edges supplement): once the edge simulations are written up, add:
+%   "In new simulations in which selection weakens toward one edge of the landscape,
+%   \ecolocator's environmental accuracy fell toward that edge,
+%   while its location accuracy did not [Supplement, edges].
+%   Conversely, regions where \ecolocator predicts location well but climate poorly
+%   are candidates for weaker local adaptation, although sparse sampling,
+%   imprecise source records, and steep climate gradients can have the same effect."
+We address the parts of this point in turn.
+
+\textit{Edge zones.} With the revised model and the larger sample,
+the trees from the zones the reviewer lists
+(081, 090, 482, 493, 501, and 502; 46 trees)
+were predicted less accurately than the others for MCMT
+(mean absolute error 1.79 against 1.05\textdegree{}C; Mann--Whitney $p = 2 \times 10^{-4}$),
+but not for SHM ($p = 0.68$), and more accurately for MSP (52 against 70~mm; $p = 9 \times 10^{-4}$).
+These zones fall into two groups.
+Three of them (081, 090, and 502) lie at the southern edge of our sample;
+comparing all eight zones there (39 trees) with the others,
+their trees were predicted less accurately for MCMT (1.83 against 1.06\textdegree{}C) and SHM (43 against 19),
+but not for MSP \revref.
+These zones mark the edge of our sample, not of the species' range,
+which continues south through the Klamath Mountains and Coast Ranges into California \citep{hermann_douglas-fir_1990},
+so they are not range-edge populations in the sense the reviewer describes.
+Their larger errors fit a sample-edge effect, with fewer nearby trees in training
+and predictions pulled toward the interior of the sample (\Cref{fig:dfir-seedzones-supp}a),
+although we cannot rule out weaker local adaptation.
+The other three (482, 493, and 501) lie along the Cascade crest in Oregon,
+where SHM errors were higher than along the crest in Washington \llname{crest},
+and predictions fell within the climate tolerance of their seed zone less often,
+mainly because the Washington crest zones are climatically wider.
+Imprecise source records are unlikely to explain these differences:
+all but four source locations are known to within 1.1~km,
+and the Oregon crest records are among the most precise in our sample.
+
+\textit{Phylogeography.} The only range-wide phylogeographic study of \dfir
+found too little chloroplast and mitochondrial variation to detect separate
+glacial refugia within the coastal variety \citep{gugger_phylogeography_2010},
+so it cannot tell us whether these zones hold peripheral or central populations;
+we now say so in the Discussion \llname{phylogeo}.
+
+\textit{Provenance trials.}
+% TODO (Rich): short paragraph, with citations (including grey literature), on how
+%   growth and survival decline with climatic transfer distance, and whether trials
+%   have identified seed zones with weaker local adaptation. Rich's notes: seed zones
+%   have not been compared with a common set of methods; the SSMT is the first
+%   provenance test of this kind for Douglas-fir (asked to confirm we may use this).
+
+\textit{Simulated and observed local adaptation.}
+% TODO (JR/Andy): answer "Does this level of local adaptation correspond to the
+%   simulated values?" Suggested: our simulations span a range of local adaptation
+%   (weak to strong) rather than being calibrated to Douglas-fir; the provenance
+%   evidence above gives Douglas-fir's level; the edge simulations show how accuracy
+%   follows local adaptation within one landscape.
+
+\textit{Choice of environments.} The Methods cite \citet{stclair_genecology_2005}
+for the choice of the three variables, and we now add a screen of all 24 annual
+ClimateNA variables (Supplement, \textit{Climate variables for \dfir}; \revreffull{2}{6}).}
 
 % Reviewer 1 point #4
 \begin{point}{} % predicting maladaptation; relation to genomic offset
@@ -379,24 +476,24 @@ $10^{-2}$ in our model.
 \textit{How \ecolocator works across the transition.}
 \begin{itemize}
 \item The prediction of the environment does not change across the
-  transition: covariate $R^2$ is 0.69--0.71 at every $U$, and location
+  transition: environment $R^2$ is 0.69--0.71 at every $U$, and location
   $R^2$ 0.91--0.92.
-\item Locus discovery weakens across the transition for every method. For
+\item Locus discovery weakens across the transition. For
   windows with a major QTL, the power of the location-corrected GEA at
-  $q < 0.05$ is 0.98 and 0.89 below the transition and 0.50 and 0.14
+  $q < 0.05$ is 1.00 and 0.93 below the transition and 0.56 and 0.16
   above it, and that of LFMM2 ($K = 5$) falls from 0.99 to 0.08. WZA
   finds few of these windows at any $U$ (power at most 0.14), and the
   top-candidate method few above $U = 2\times10^{-4}$ (at most 0.25).
 \item The SHAP attribution still ranks the largest contributors to local
   adaptation slightly higher than the GEAs above the transition
   (window-level AUC-PR for major QTL: 0.68 and 0.58 at
-  $U = 5\times10^{-3}$ and $10^{-2}$, against 0.63 and 0.52 for the
-  corrected GEA). This shows that the prediction draws on the QTL. We do
+  $U = 5\times10^{-3}$ and $10^{-2}$, against 0.64 and 0.54 for the
+  location-corrected GEA). This shows that the prediction draws on the QTL. We do
   not use the attribution to find loci, because it has no null
   distribution: in new simulations without local adaptation, the largest
   attribution is still 3.9--5.2 times the median, and these ratios overlap
   with those of the runs with local adaptation, while the
-  location-corrected GEA finds a false window in at most 8\% of the
+  location-corrected GEA finds a false window in at most 6\% of the
   replicates (\Cref{tab:null}).
 \end{itemize}
 
@@ -404,10 +501,16 @@ $10^{-2}$ in our model.
 environment is a planar gradient, and thus collinear with location
 (\Cref{tab:spatial}). There, \ecolocator predicts the
 environment almost entirely through the predicted location (97--98\% of
-the attribution goes through that path), and the location-corrected GEA
-loses most of its signal: power 0.07 at $\sigma_D = 0.1$, against 0.33
-for LFMM2 ($K = 5$). We now state this limit in the Discussion
-\llname{gradientlimit}.}
+the attribution goes through that path).
+The location-corrected GEA nevertheless keeps most of its power for locally adapted windows
+(0.71 and 0.81 at $\sigma_D = 0.1$ and 0.3, against 0.62 and 0.73 for LFMM2 with $K = 5$),
+and its false-discovery rate there is its lowest on any map set
+(0.02 and 0.04, counting hits next to a QTL window as true; Supplementary Data~S1).
+It weights the spatial patterns of the predicted location
+by how strongly the genome follows them, rather than removing them
+(Methods, \textit{Location-corrected GEA}).
+Neutral processes such as allele surfing can still produce steep clines at a few loci,
+so we treat its hits as candidates (Discussion \llname{gradientlimit}).}
 
 % Reviewer 1 point #6
 \begin{point}{} % 100th percentile seed-zone range is too generous
@@ -423,7 +526,22 @@ If the method is working as intended, this mismatch seems like it would provide 
 Comparing these distances to provenance trial work and transfer functions would be really cool.
 \end{point}
 
-\reply{TODO}
+\reply{We agree that the full range of a band is a generous criterion, especially where bands are climatically wide,
+and we made two changes.
+As in the submission, alongside the full range we report the 98\% range of each seed zone--elevation band
+(1st to 99th percentile), which excludes the band's most extreme climates (\Cref{tab:table1,tab:table2}).
+First, as the reviewer suggests, we measured each prediction's distance from the median climate of its source band \revref.
+\ecolocator's predictions lay on average 1.07\textdegree{}C (MCMT), 69~mm (MSP), and 24 (SHM) from the band median,
+closer than ClimateNA estimates at \ecolocator's predicted locations (1.29\textdegree{}C, 87~mm, and 33);
+the true values themselves lay 0.50\textdegree{}C, 48~mm, and 14 from the median.
+Second, a new supplementary figure plots each tree's error against the widths of its band's ranges, zone by zone
+(\Cref{fig:dfir-zone-error}), the per-zone counterpart of the former Fig.~S6 that the reviewer suggests;
+\Cref{fig:dfir-zone-bands} shows each band's ranges with the true and predicted values.
+Zone 661, which the reviewer mentions, now holds nine trees,
+and its MSP and SHM ranges are the second widest of our 61 zones,
+which is why we report the 98\% range and have added the distance from the median.
+We agree that this distance is a natural starting point for measuring maladaptation,
+and we discuss its relation to transfer functions and genomic offset in our reply to point \textit{1.4}.}
 
 % Reviewer 1 point #7
 \begin{point}{} % previous Douglas-fir GEA (Lind et al. 2024)
@@ -443,21 +561,24 @@ We wrote a Perspective on several other studies where similar findings were foun
 \dfir, then offset models validated with common-garden data \revref. We
 state their two main findings, that offsets from random loci predicted as
 well as offsets from GEA candidates and that genomic offsets predicted
-better than climate or geographic distance, and that both match our
+better than climate or geographic distance for the coastal variety, and that both match our
 results.
 The same holds for the comparison that the reviewer points to in our
 Results: \ecolocator predicts the climate of a \dfir tree better directly
 than by predicting its location and reading the climate from ClimateNA
-(\Cref{tab:supptable1}), so the genotypes carry information about climate beyond
-location.
+(\Cref{tab:supptable1}).
+That comparison alone does not show signal beyond location,
+so we added a climate screen that tests for it against random variables (point \textit{2.6}):
+winter temperature, including MCMT, carries genetic signal beyond each tree's location,
+whereas the summer-moisture signal could not be separated from location in our sample.
 
 We also relate this to \citet{lotterhos_paradox_2023}, where the traits of
 individuals were predicted accurately from their genotypes whether or not
 GEA methods found the loci. Our new simulations across the threshold for
 stable local adaptation show the same pattern: \ecolocator predicts the
 environment equally well at every level ($R^2$ 0.69--0.71), while the power
-to find loci falls from 0.98 to 0.14 (\Cref{tab:polygenicity}; point
-\textit{1.5}).
+of the location-corrected GEA to find windows with a major QTL falls from 1.00 to 0.16
+(\Cref{tab:polygenicity}; point \textit{1.5}).
 }
 
 % Reviewer 1 point #8
@@ -483,7 +604,48 @@ I do think that a comparison with LFMM2 would be a good addition,
 given that many people still use that approach a lot.
 \end{point}
 
-\reply{TODO}
+\reply{We agree, and we now note this difference and test it.
+We ran \texttt{WZA} and the top-candidate method as the script's documentation describes,
+on individual genotypes, and also on the allele frequencies of sampled demes,
+as in \citet{booker_wza_2024}: squares of $1 \times 1$ units with at least 20 sampled individuals,
+20 individuals drawn from each
+(Methods, \textit{\texttt{WZA} and the top-candidate method}) \revref.
+On demes, both methods ranked locally adapted windows less well than on individual genotypes,
+\texttt{WZA} in 29 of our 30 simulation conditions (AUC-PR up to 0.15 lower)
+and the top-candidate method in all 30 (0.07--0.29 lower),
+and without local adaptation they found a false window in 16--34\% of the replicates,
+against 19--40\% on individuals (\Cref{tab:null}; Supplementary Data~S1).
+Our demes use at most 500 individuals (25 squares of 20),
+of the 740--1,740 that the steady-state runs hold,
+so they use less of the data than the analyses of individuals.
+On individuals, the two methods made few false discoveries
+but also found few locally adapted windows at $q < 0.05$
+(in the steady-state conditions, false-discovery rate at most 0.09,
+and power at most 0.24 for \texttt{WZA} and 0.47 for the top-candidate method; \Cref{tab:gea-steady});
+on demes, their power was at most 0.19 and 0.37,
+and the false-discovery rate of the top-candidate method rose to 0.22 (Supplementary Data~S1).
+In every condition, the location-corrected GEA ranked these windows better
+than either method on demes (AUC-PR higher by 0.06--0.72).
+
+The large differences in performance that the reviewer noted came from our submitted comparison,
+in which \ecolocator's attribution ranked the loci better than \texttt{WZA} and the top-candidate method.
+For the submission we ran the \texttt{WZA} script, which also runs the top-candidate test, with \texttt{-{}-empiricalP}, 
+so both used the parametric $p$-values of Kendall's $\tau_b$ as they were;
+we now let the script turn them into empirical $p$-values, as its documentation describes.
+We also ran new simulations with 100 replicates, trained the revised network on them,
+and now count locally adapted windows as true positives.
+With these changes, the result reversed in the Wright--Fisher simulations,
+which follow the design of \citet{booker_wza_2024}.
+There, every GEA method now ranks these windows almost perfectly (AUC-PR 0.96--1.00),
+and the attribution ranks them less well (0.55).
+These changes came together, so we cannot attribute the reversal to one of them.
+In our continuous-space simulations, the attribution still ranks these windows better than \texttt{WZA}
+in all 29 conditions (by 0.06--0.71) and better than the top-candidate method in 27,
+but less well than the location-corrected GEA in 25 (Supplementary Data~S1).
+Because the attribution also has no null distribution,
+we no longer use it to find loci (point \textit{1.16}).
+As the reviewer suggests, we also added LFMM2, with $K = 1$ and $K = 5$
+(Methods, \textit{LFMM2}); we summarize that comparison in our reply to point \textit{1.1}.}
 
 % Reviewer 1 point #10
 \begin{point}{} % correlated climate variables; PCA
@@ -494,7 +656,20 @@ I've done such a PCA across the coastal and interior range of Doug-fir and there
 In parts of the manuscript there is a tendancy for the authors talk about these variables as if they are independent
 \end{point}
 
-\reply{TODO}
+\reply{At our sample locations, MCMT is nearly uncorrelated with MSP and SHM ($r = 0.07$ and $-0.10$),
+whereas MSP and SHM are strongly correlated ($r = -0.87$).
+We now show the correlations and a PCA of all 24 annual ClimateNA variables
+(Supplement, \textit{Climate variables for \dfir}; \revref).
+As the reviewer found across the range, two axes dominate:
+in our coastal sample, a temperature axis (PC1, 55\% of the variance; MCMT $r = 0.92$)
+and a summer-moisture axis (PC2, 32\%; MSP $r = 0.86$, SHM $r = -0.87$).
+We also trained \ecolocator on PC1 and PC2 directly;
+PC1 carried genetic signal beyond location, PC2 did not.
+We kept the three variables because common-garden studies associate them most strongly
+with growth and local adaptation in \dfir \citep{stclair_genecology_2005},
+they correspond to the selection pressures that seed zones are meant to manage,
+and they are directly interpretable. We now state in the Methods that they represent these two axes,
+and treat MSP and SHM as correlated when interpreting their results.}
 
 % Reviewer 1 point #11
 \begin{point}{} % unpublished reference genome
@@ -522,7 +697,12 @@ Line 695-697: ``within seed zone-elevation band 100th percentile range'' What do
 Line 698: ``proportion of matches'' what are matches in this context?
 \end{point}
 
-\reply{TODO}
+\reply{% TODO (framing PR): ML jargon in the Results; l. 584 "effect sizes" (simulation Results).
+On lines 695--698: we now define these terms in the Methods and use them consistently \revref.
+A seed zone--elevation band's range is the span of its climate values, from minimum to maximum,
+and its 98\% range runs from the 1st to the 99th percentile.
+A prediction is a match under the fixed-zone approach if it falls inside the range of the tree's own band,
+and under the focal-point approach if it differs from the tree's true value by no more than the width of that range.}
 
 % Reviewer 1 point #13
 \begin{point}{} % Hereford 2009 citation, l. 64
@@ -555,7 +735,23 @@ If you applied this method to a species that does not exhibit local adaptation
 (Western Larch - Larix occidentalis - comes to mind) your method would still have SNPs that contribute most to the predfictions.Maybe rephrase?
 \end{point}
 
-\reply{We agree and have rephrased this sentence \revref. It now notes that because attribution scores rank SNPs relative to one another, some SNPs will always rank highest, and that high-attribution SNPs are therefore candidate loci rather than evidence of adaptive differentiation. In a species without local adaptation, we would expect \ecolocator's climate predictions to offer no improvement over geography alone, and it is this comparison, rather than the SHAP ranking, that provides evidence of climate-associated genetic signal beyond geography.}
+\reply{We agree. We no longer describe the top-ranked SNPs as the variants
+that contribute most to adaptive differentiation,
+and the Results now state that the attribution has no null distribution \revref.
+In our new simulations without local adaptation, a few SNPs still receive attributions
+3.9--5.2 times the median, and these ratios overlap with those of the runs with local adaptation
+(\Cref{tab:null}).
+We therefore use the attribution to describe what \ecolocator's predictions rest on,
+and look for climate-associated genetic signal beyond geography with two tests that have a null expectation.
+For loci, the location-corrected GEA finds a false window in 4--6\% of the simulations without local adaptation.
+For predictions, our new climate screen
+compares the signal beyond each tree's true location with that of random variables without genetic signal
+(Supplement, \textit{Climate variables for \dfir}).
+In \dfir, the screen found such signal for winter temperature but not for summer moisture,
+and the GEA found 34 SNPs associated with MCMT, against 4 and 9 with MSP and SHM.
+In a species without local adaptation, such as the western larch the reviewer mentions,
+we would expect neither test to find it.}
+
 % Reviewer 1 point #17
 \begin{point}{} % strength of local adaptation varies across the range
 Local adaptation is talked about fairly loosely with regards to Douglas-fir,
@@ -589,14 +785,32 @@ Was there one tree genotyped per seed parent location or multiple trees?
 Was only a subset of the possible trees available genotyped, and how were they selected?
 \end{point}
 
-\reply{TODO}
+\reply{We have expanded the description of the samples (Methods, \textit{Samples and genotyping}) \revref.
+The 678 trees are seedlings grown from open-pollinated seed of 678 different maternal parents,
+unimproved `plus' trees in natural stands across Oregon and Washington,
+and each tree's location and climate are those of its maternal parent.
+Of the 678 trees, 669 were sampled for a genetic-diversity survey of these families,
+seven came from families in the Seed Source Movement Trial,
+and two have no study record in the sample database.
+% TODO (Rich): do these families overlap St. Clair's genecology gardens? How were families chosen for genotyping?
+We analyzed one tree per maternal parent:
+the 678 trees come from 670 locations (eight locations contribute two trees, from different maternal parents),
+and no two trees are related at the third degree or closer.
+Among the trees genotyped, we excluded close relatives,
+keeping the tree with the fewest missing genotypes from each family,
+and trees whose source location could not be confirmed
+(conflicting records, a recorded elevation more than 100~m from the elevation at the recorded location,
+or genotypes that placed a tree far from its recorded location)
+or that came from outside Oregon and Washington.
+Source locations are known to within 1.1~km for all but four trees, and to within 7~km for those four.}
 
 % Reviewer 2 point #2
 \begin{point}{} % avoid 'woodsrun'
 I would avoid the term 'woodsrun' as that is terminology limited to forestry.
 \end{point}
 
-\reply{TODO}
+\reply{We have removed ``woodsrun'' and now describe the maternal parents as unimproved
+`plus' trees selected in natural stands \revref.}
 
 % Reviewer 2 point #3
 \begin{point}{} % Significance Statement: value is not climate-of-origin prediction
@@ -661,7 +875,28 @@ It would be more of a test of EcoLocator to assess what climate variables have t
 and then to compare the importance of climate variables with those found as associated with locally adaptive traits in common gardens.
 \end{point}
 
-\reply{TODO}
+\reply{We agree that the choice of variables deserved a test.
+We now screen all 24 annual ClimateNA variables and their two main principal components
+(Supplement, \textit{Climate variables for \dfir}; \revref).
+The variables fall mainly along two axes, temperature and summer moisture,
+with MCMT on the first and MSP and SHM on the second.
+Trained on each variable alone, \ecolocator predicted many of them about equally well,
+but so did random geographic surfaces with no genetic signal,
+so prediction accuracy alone mostly reflects spatial structure.
+What separated the variables was signal beyond the true location:
+only temperature variables, led by cold-season ones such as MCMT,
+exceeded the family-wise threshold set by random variables.
+This independently recovers the winter-temperature axis that common gardens identify
+as the strongest correlate of growth and phenology in \dfir \citep{stclair_genecology_2005},
+while the summer-moisture signal could not be separated from location in our sample.
+We now describe this two-step use of \ecolocator for species without common gardens in the Discussion.
+
+On sampling: DNA was extracted from needle tissue of progeny grown from seed of the sampled
+maternal parents, not from seed. Each location contributes one tree, except eight locations
+that contribute two trees from different maternal parents, and seven trees came from families
+in the Seed Source Movement Trial; we describe the samples in full in our reply to point \textit{2.1}.
+% TODO (Rich): existing experiment (e.g. the SSMT)? tree ages.
+}
 
 % Reviewer 2 point #7
 \begin{point}{} % compare with Lind et al. 2024 Gradient Forests
@@ -709,7 +944,17 @@ What are the R2 values without these three points,
 and why are these points such outliers climatically?
 \end{point}
 
-\reply{TODO}
+\reply{The points the reviewer noticed were five trees from one site in the Rogue Valley of southern Oregon
+(seed zone 502), which share the hottest and driest summers in our sample
+(SHM 4.4 standard deviations above the mean).
+They were siblings, open-pollinated offspring of one maternal parent,
+so in leave-one-out each was predicted by a model trained on four siblings with identical climate values.
+The revised dataset includes one tree per maternal parent (point \textit{2.1}),
+so this site now contributes a single tree, and the relationship no longer depends on it:
+$R^2$ for SHM is 0.367 with all 678 trees, 0.371 without this tree,
+and 0.372 without the 15 trees whose SHM lies more than three standard deviations from the mean
+(for MSP, 0.427, 0.426, and 0.412).
+These 15 trees come from southern Oregon and from along and east of the Cascade crest.}
 
 % Reviewer 2 point #10
 \begin{point}{} % l. 323 British Columbia climate map source
@@ -736,7 +981,9 @@ So it's just bimodal?
 L 455 - should be 1971-2000, not 1970-2000.
 \end{point}
 
-\reply{Thank you; corrected to 1971--2000 \revref.}
+\reply{Thank you for catching this. In checking it we found that the period
+itself was misstated: the source climates are ClimateNA normals for 1981--2010,
+in the submitted analysis and in this revision. The methods now give 1981--2010 \revref.}
 
 % Reviewer 2 point #13
 \begin{point}{} % l. 506-508 first-generation vs original
@@ -771,7 +1018,14 @@ L 831 - add ``putative'' to non-neutral variants here and elsewhere,
 consistent with the important caveat stated on l. 885-887.
 \end{point}
 
-\reply{We agree that this caveat applies to any empirical application, and we have kept the Douglas-fir high-attribution loci framed as ``candidate'' loci throughout. Throughout the manuscript, however, ``non-neutral'' refers only to simulated variants, which are causal by construction (they were assigned nonzero effects on the selected phenotype) rather than inferred from attribution scores. Adding ``putative'' there would therefore be inaccurate, so we instead state this distinction explicitly at the cited line \revref.}
+\reply{We agree that this caveat applies to any empirical application.
+In \dfir, we now call a SNP a candidate locus only if it is significant in the location-corrected GEA
+and among the 189 SNPs with the highest attribution for the same climate variable,
+and we treat these as candidates rather than confirmed targets of selection.
+Throughout the manuscript, however, ``non-neutral'' refers only to simulated variants, 
+which are causal by construction (they were assigned nonzero effects on the selected phenotype) 
+rather than inferred from attribution scores. Adding ``putative'' there would therefore be inaccurate, 
+so we instead state this distinction explicitly at the cited line \revref.}
 
 % Reviewer 2 point #17
 \begin{point}{} % l. 840 Lotterhos simulations
@@ -796,7 +1050,10 @@ The individuals genotyped were the offspring of trees from natural stands,
 but no reference is made to the seed parents being ``plus trees'' in the methods.
 \end{point}
 
-\reply{TODO}
+\reply{We agree. The Methods now state that the maternal parents were unimproved `plus' trees
+selected in natural stands through field observations \revref, and the Discussion sentence now says the same, 
+without the reference to provenance trials.
+}
 
 % Reviewer 2 point #20
 \begin{point}{} % l. 1027 future directions: reanalyze existing datasets
