@@ -629,12 +629,13 @@ than either method on demes (AUC-PR higher by 0.06--0.72).
 
 The large differences in performance that the reviewer noted came from our submitted comparison,
 in which \ecolocator's attribution ranked the loci better than \texttt{WZA} and the top-candidate method.
-For the submission we ran the \texttt{WZA} script with \texttt{-{}-empiricalP},
-so it used the parametric $p$-values of Kendall's $\tau_b$ as they were;
+For the submission we ran the \texttt{WZA} script, which also runs the top-candidate test, with \texttt{-{}-empiricalP}, 
+so both used the parametric $p$-values of Kendall's $\tau_b$ as they were;
 we now let the script turn them into empirical $p$-values, as its documentation describes.
-With this change, new simulations with 100 replicates, the revised network,
-and locally adapted windows as true positives,
-the result reversed in the Wright--Fisher simulations, which follow the design of \citet{booker_wza_2024}.
+We also ran new simulations with 100 replicates, trained the revised network on them,
+and now count locally adapted windows as true positives.
+With these changes, the result reversed in the Wright--Fisher simulations,
+which follow the design of \citet{booker_wza_2024}.
 There, every GEA method now ranks these windows almost perfectly (AUC-PR 0.96--1.00),
 and the attribution ranks them less well (0.55).
 These changes came together, so we cannot attribute the reversal to one of them.
