@@ -396,12 +396,12 @@ Both the CLI and Python API accept standard genotype formats
 (VCF, Zarr, tab-delimited matrices) as input,
 facilitating integration into existing 
 genomic workflows, whether working in Python or from the command line.
+The package also runs a genotype--environment association (GEA) test
+that corrects for population structure with \ecolocator's predicted locations
+(Methods, \textit{Location-corrected GEA}).
 
-% TODO (JR): when the genomic offset / GEA sections are written, add one
-% clause to this overview naming the two extra capabilities, e.g.
-% "...and also estimates genomic offsets to target environments and runs
-% a location-corrected genotype--environment association (GEA) scan."
-% - crossref new gea sections once theyare there
+% TODO (JR, offsets PR): add one clause to this overview naming the genomic offset,
+% e.g. "...and estimates genomic offsets to target environments."
 
 \subsection{Preprocessing}
 
