@@ -274,24 +274,28 @@ the summed effect at site $i$ and the local optimum
 \citep{booker_structure_2024} \revref. A new mutation that selection has
 not yet sorted has a contribution near zero, so it no longer counts.
 
-We score every method against two sets of true positives built from these
-contributions: major QTL, the set of sites that together carry 80\% of
-$\sum_i |c_i|$, and locally adapted QTL, by the rule of
-\citet{booker_wza_2024} (summed contribution above 0.005). We keep the set
-of all QTL sites for comparison (Methods, \textit{Comparing \ecolocator to
-other GEA methods}). The Results now report the window-level comparisons
-for major QTL.
+We score every method against true positives built from these
+contributions: locally adapted QTL, by the rule of
+\citet{booker_wza_2024} (summed contribution above 0.005), and major QTL,
+the fewest sites that together carry 80\% of $\sum_i |c_i|$.
+We keep the set of all QTL sites for comparison,
+and in the false-discovery rate we count a hit as true
+when its window or a neighboring window holds a QTL site,
+since such a hit can be in LD with the QTL
+(Methods, \textit{Comparing \ecolocator to other GEA methods}).
+The main comparisons in the Results are now for locally adapted windows,
+and Supplementary Data~S1 gives every condition for each kind of true positive.
 % TODO: Figure 3 still compares all QTL sites with neutral sites; when it is
 % redrawn from the revision runs, say here what it shows.
 
 On the second point, we agree that a top 1\% always exists, and so we have changed our approach to
-longer use the SHAP attribution to call loci. As the reviewer points out, SHAP has no null distribution:
+no longer use the SHAP attribution to call loci. As the reviewer points out, SHAP has no null distribution:
 in simulations without local adaptation, a few SNPs still receive
 attributions several times the median, and these ratios overlap with those
 of the runs with local adaptation (\Cref{tab:null}; point \textit{1.16}).
 We now find loci with a test, the location-corrected GEA, which gives
-$q$-values and finds a false window in 0--8\% of the replicates without
-local adaptation.
+$q$-values and finds a false window in 4--6\% of the replicates without
+local adaptation, consistent with the nominal 5\%.
 
 We also added the new simulations the reviewer asked for. In a new series, the QTL
 mutation rate increases from $U = 2 \times 10^{-4}$ to $10^{-2}$, across the
@@ -300,9 +304,10 @@ not maintained (\Cref{tab:polygenicity}; point \textit{1.5}). At
 $U = 10^{-2}$, only 6\% of the local adaptation at the end of the run comes
 from sites that already segregated 100,000 ticks earlier. Local adaptation
 stays as strong, and \ecolocator predicts the environment as well
-($R^2$ 0.69--0.71), but locus discovery weakens for every method: for windows
-with a major QTL, the power of the location-corrected GEA falls from 0.98 to
-0.14, and that of LFMM2 from 0.99 to 0.08.}
+($R^2$ 0.69--0.71), but locus discovery weakens:
+for windows with a major QTL, the power of the location-corrected GEA falls from 1.00 to 0.16,
+that of LFMM2 from 0.99 to 0.08, and that of the top-candidate method from 0.77 to 0.02,
+while WZA finds few of these windows at any rate (power at most 0.14).}
 
 % Reviewer 1 point #3
 \begin{point}{} % provenance trials, edge populations, phylogeography; cite l. 665-667
