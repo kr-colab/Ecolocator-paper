@@ -577,8 +577,8 @@ individuals were predicted accurately from their genotypes whether or not
 GEA methods found the loci. Our new simulations across the threshold for
 stable local adaptation show the same pattern: \ecolocator predicts the
 environment equally well at every level ($R^2$ 0.69--0.71), while the power
-to find loci falls from 0.98 to 0.14 (\Cref{tab:polygenicity}; point
-\textit{1.5}).
+of the location-corrected GEA to find windows with a major QTL falls from 1.00 to 0.16
+(\Cref{tab:polygenicity}; point \textit{1.5}).
 }
 
 % Reviewer 1 point #8
@@ -717,15 +717,20 @@ If you applied this method to a species that does not exhibit local adaptation
 (Western Larch - Larix occidentalis - comes to mind) your method would still have SNPs that contribute most to the predfictions.Maybe rephrase?
 \end{point}
 
-\reply{We agree and have rephrased this sentence \revref. 
-It now notes that because attribution scores rank SNPs relative to one another, 
-some SNPs will always rank highest, and that high-attribution SNPs are therefore candidate loci 
-rather than evidence of adaptive differentiation. 
-Evidence of climate-associated genetic signal beyond geography comes instead from tests with a null expectation:
-for loci, the location-corrected GEA, and for predictions, our new climate screen,
-which compares the signal beyond each tree's true location with that of random variables without genetic signal
+\reply{We agree. We no longer describe the top-ranked SNPs as the variants
+that contribute most to adaptive differentiation,
+and the Results now state that the attribution has no null distribution \revref.
+In our new simulations without local adaptation, a few SNPs still receive attributions
+3.9--5.2 times the median, and these ratios overlap with those of the runs with local adaptation
+(\Cref{tab:null}).
+We therefore use the attribution to describe what \ecolocator's predictions rest on,
+and look for climate-associated genetic signal beyond geography with two tests that have a null expectation.
+For loci, the location-corrected GEA finds a false window in 4--6\% of the simulations without local adaptation.
+For predictions, our new climate screen
+compares the signal beyond each tree's true location with that of random variables without genetic signal
 (Supplement, \textit{Climate variables for \dfir}).
-In \dfir, the screen found such signal for winter temperature but not for summer moisture.
+In \dfir, the screen found such signal for winter temperature but not for summer moisture,
+and the GEA found 34 SNPs associated with MCMT, against 4 and 9 with MSP and SHM.
 In a species without local adaptation, such as the western larch the reviewer mentions,
 we would expect neither test to find it.}
 
@@ -995,7 +1000,10 @@ L 831 - add ``putative'' to non-neutral variants here and elsewhere,
 consistent with the important caveat stated on l. 885-887.
 \end{point}
 
-\reply{We agree that this caveat applies to any empirical application, and we have kept the Douglas-fir high-attribution loci framed as ``candidate'' loci throughout. Throughout the manuscript, however, ``non-neutral'' refers only to simulated variants, which are causal by construction (they were assigned nonzero effects on the selected phenotype) rather than inferred from attribution scores. Adding ``putative'' there would therefore be inaccurate, so we instead state this distinction explicitly at the cited line \revref.}
+\reply{We agree that this caveat applies to any empirical application.
+In \dfir, we now call a SNP a candidate locus only if it is significant in the location-corrected GEA
+and among the 189 SNPs with the highest attribution for the same climate variable,
+and we treat these as candidates rather than confirmed targets of selection.
 
 % Reviewer 2 point #17
 \begin{point}{} % l. 840 Lotterhos simulations
