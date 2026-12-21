@@ -529,7 +529,7 @@ and they never train it.
     \label{fig:architecture}
 \end{figure}
 
-In practice, an end-to-end \ecolocator analysis consists of five steps:
+In practice, an end-to-end \ecolocator analysis consists of six steps:
 \begin{enumerate}
 \item Assemble a training dataset consisting of filtered genotype data 
 in a supported format (VCF, Zarr, or tab-delimited matrix) 
@@ -560,6 +560,10 @@ saved model directory and a genotype file containing the target samples.
 \item (\textbf{Optional}) Quantify per-SNP importance for predicted samples 
 using \texttt{ecolocator attribute}, which computes SHAP values to 
 identify loci driving each prediction.
+
+\item (\textbf{Optional}) Test each SNP for association with each environmental covariate,
+correcting for population structure with the leave-one-out predicted locations of step 3,
+using \texttt{ecolocator gea} (Methods, \textit{Location-corrected GEA}).
 \end{enumerate}
 
 % TODO (JR): add optional steps for the two CLI commands not yet
@@ -568,9 +572,6 @@ identify loci driving each prediction.
 %     (common gardens, future climates); covariates weighted by
 %     env_weights_ / env_mse_ from cross-fitting. Cite the offset
 %     section; mention the two cross-fit caveats there, not here.
-%   - ecolocator gea: location-corrected GEA, testing each SNP against
-%     each environmental variable with a spline of the predicted location
-%     as the population-structure correction.
 %   Also: mention by_path SHAP (score vs. location path) in step 5 or in
 %   Feature attribution, and update "steps 3--4" / "step 5" in the closing
 %   paragraph if the numbering changes.
@@ -1000,7 +1001,7 @@ smooth bumps that cover the range,
 and their tensor product gives $(k + 2)^2$ functions of the predicted location,
 each a smooth bump over one rectangle of the landscape.
 Evaluated at every individual and centered,
-these functions span up to $K = (k + 2)^2 - 1$ spatial patterns
+these functions span up to $M = (k + 2)^2 - 1$ spatial patterns
 (fewer when part of the rectangle holds no individuals, as in a corner of the \dfir range),
 smooth surfaces over the predicted locations,
 which we take as the orthonormal columns of a matrix $P$
@@ -1012,19 +1013,19 @@ Population structure makes SNPs across the genome vary together
 along some of these patterns.
 We measure how strongly:
 we standardize the tested SNPs,
-compute their covariance along the $K$ patterns,
+compute their covariance along the $M$ patterns,
 and rotate the patterns to its eigenvectors.
-For each rotated pattern $k$, $\delta_k$ is the genome's variance along the pattern
+For each rotated pattern $m$, $\delta_m$ is the genome's variance along the pattern
 divided by its mean variance along a direction outside the patterns, minus one
 (and at least zero),
-that is, how much more the genome varies along pattern $k$
+that is, how much more the genome varies along pattern $m$
 than along a direction without spatial structure.
 
 \paragraph{Weighted statistic.}
 For SNP $j$ and environmental variable $e$, the model is
 \begin{equation}
 g_j = \mu + b_j\, e + P u_j + \varepsilon_j,
-\qquad u_{jk} \sim N(0, \delta_k \sigma_j^2),
+\qquad u_{jm} \sim N(0, \delta_m \sigma_j^2),
 \quad \varepsilon_j \sim N(0, \sigma_j^2 I),
 \label{eq:correctedgea}
 \end{equation}
@@ -1694,8 +1695,8 @@ that of LFMM2 from 0.99 to 0.08,
 and that of the top-candidate method from 0.77 to 0.02,
 while \texttt{WZA} found few of these windows at any rate (power at most 0.14).
 When the optimum was a planar gradient, and so collinear with location,
-the location-corrected GEA kept most of its power
-(0.39 at $\sigma_D = 0.1$, against 0.44--0.54 on the other maps and 0.33 for LFMM2;
+the location-corrected GEA kept most of its power for locally adapted windows
+(0.71 at $\sigma_D = 0.1$, against 0.88--0.92 on the other maps and 0.62 for LFMM2;
 \Cref{tab:spatial}),
 because it weights the spatial patterns of the predicted location
 by how strongly the genome follows them rather than removing them (Methods).
@@ -1932,7 +1933,7 @@ against about half for MSP (57\%) and SHM (51\%; Methods, \textit{Feature attrib
 so \ecolocator's MCMT predictions rest mostly on geographic structure.
 The location-corrected GEA found 34 SNPs associated with MCMT at $q < 0.05$,
 4 with MSP, and 9 with SHM (genomic inflation 1.01--1.10).
-These hits did not depend on the number of knots.
+These hits changed little with the number of knots.
 With three or eight knots, the GEA found 30 and 32 of the 34 MCMT hits and no others,
 and the same MSP and SHM hits.
 The hits were concentrated among the high-attribution SNPs:
@@ -2474,7 +2475,7 @@ It corrects for population structure with \ecolocator's predicted location,
 and because it weights the spatial patterns of that location
 by how strongly the genome follows them rather than removing them,
 it keeps most of its power when the environment follows location
-(on planar-gradient maps at $\sigma_D = 0.1$, 0.39, against 0.33 for LFMM2; \Cref{tab:spatial}).
+(on planar-gradient maps at $\sigma_D = 0.1$, power 0.71 for locally adapted windows, against 0.62 for LFMM2; \Cref{tab:spatial}).
 We therefore find loci with the location-corrected GEA,
 and use the attribution to describe how \ecolocator predicts.
 
@@ -3553,10 +3554,9 @@ To measure how much of the prediction goes through the predicted location,
 we split the attribution of each SNP into a part through the score
 and a part through the predicted location,
 and report the location part as a share of the total attribution.
-We compared the methods as in the polygenicity series
-(Methods, \textit{Comparing \ecolocator to other GEA methods}):
-power for windows with any QTL site,
-and AUC-PR for windows with a major QTL.
+We compared the methods by their power for locally adapted windows, as in the main comparison,
+and by their AUC-PR for windows with a major QTL, as in the polygenicity series
+(Methods, \textit{Comparing \ecolocator to other GEA methods}).
 
 Location $R^2$ is the same on every set of maps
 (0.97 at $\sigma_D = 0.1$ and 0.92 at $\sigma_D = 0.3$).
@@ -3566,13 +3566,14 @@ from 0.75 and 0.39 on the chessboard to 0.95 and 0.91 on the gradient.
 On every set except the gradient,
 16--40\% of the prediction goes through the predicted location.
 On every set, the location-corrected GEA has more power than LFMM2
-(0.30--0.54, against 0.15--0.46),
+(0.71--0.95, against 0.62--0.83),
 and its AUC-PR ranges from 0.004 below to 0.08 above that of LFMM2.
 On the gradient,
 97--98\% of the prediction goes through the predicted location,
 so the predicted location also predicts the environment.
 The location-corrected GEA nevertheless keeps most of its power
-(0.39 and 0.44 at $\sigma_D = 0.1$ and 0.3, against 0.33 and 0.38 for LFMM2;
+(0.71 and 0.81 at $\sigma_D = 0.1$ and 0.3, against 0.88--0.95 on the other maps
+and 0.62 and 0.73 for LFMM2;
 AUC-PR 0.86 and 0.87, against 0.82 and 0.85;
 false-discovery rate 0.02 and 0.04, its lowest on any map set),
 because it weights the spatial patterns of the predicted location
@@ -3588,7 +3589,7 @@ by how strongly the genome follows them rather than removing them
   $R^2$, cross-fitted $R^2$ of \ecolocator's environment prediction;
   location share, share of the attribution
   through the predicted location;
-  power, at $q < 0.05$ (windows with a QTL site);
+  power, at $q < 0.05$, for locally adapted windows;
   AUC-PR, for windows with a major QTL;
   Corr.\ GEA, location-corrected GEA;
   LFMM2 with $K = 5$.}
@@ -3600,18 +3601,18 @@ by how strongly the genome follows them rather than removing them
   & & & & \textbf{Location} & \multicolumn{2}{c}{\textbf{Power}} & \multicolumn{3}{c}{\textbf{AUC-PR, major QTL}} \\
   \textbf{Maps} & $\boldsymbol{I}$ & $\boldsymbol{\sigma_D}$ & $\boldsymbol{R^2}$ & \textbf{share} & \textbf{Corr.\ GEA} & \textbf{LFMM2} & \textbf{SHAP} & \textbf{Corr.\ GEA} & \textbf{LFMM2} \\
   \hline
-  Chessboard & $-0.68$ & 0.1 & 0.75 & 0.18 & 0.44 & 0.36 & 0.60 & 0.66 & 0.62 \\
-   &  & 0.3 & 0.39 & 0.26 & 0.30 & 0.15 & 0.69 & 0.71 & 0.63 \\
-  Shuffled & $-0.02$ & 0.1 & 0.80 & 0.16 & 0.51 & 0.39 & 0.62 & 0.72 & 0.70 \\
-   &  & 0.3 & 0.62 & 0.23 & 0.43 & 0.27 & 0.76 & 0.77 & 0.73 \\
-  Paper ($H = 0$) & 0.36 & 0.1 & 0.85 & 0.17 & 0.54 & 0.46 & 0.66 & 0.72 & 0.70 \\
-   &  & 0.3 & 0.72 & 0.25 & 0.48 & 0.32 & 0.78 & 0.80 & 0.77 \\
-  $H = 0.5$ & 0.52 & 0.1 & 0.87 & 0.21 & 0.54 & 0.45 & 0.73 & 0.74 & 0.74 \\
-   &  & 0.3 & 0.75 & 0.30 & 0.49 & 0.33 & 0.82 & 0.82 & 0.79 \\
-  $H = 1$ & 0.65 & 0.1 & 0.87 & 0.28 & 0.49 & 0.42 & 0.73 & 0.74 & 0.72 \\
-   &  & 0.3 & 0.78 & 0.40 & 0.48 & 0.34 & 0.82 & 0.80 & 0.78 \\
-  Gradient & 0.86 & 0.1 & 0.95 & 0.97 & 0.39 & 0.33 & 0.81 & 0.86 & 0.82 \\
-   &  & 0.3 & 0.91 & 0.98 & 0.44 & 0.38 & 0.86 & 0.87 & 0.85 \\
+  Chessboard & $-0.68$ & 0.1 & 0.75 & 0.18 & 0.91 & 0.82 & 0.60 & 0.66 & 0.62 \\
+   &  & 0.3 & 0.39 & 0.26 & 0.93 & 0.74 & 0.69 & 0.71 & 0.63 \\
+  Shuffled & $-0.02$ & 0.1 & 0.80 & 0.16 & 0.92 & 0.78 & 0.62 & 0.72 & 0.70 \\
+   &  & 0.3 & 0.62 & 0.23 & 0.94 & 0.79 & 0.76 & 0.77 & 0.73 \\
+  Paper ($H = 0$) & 0.36 & 0.1 & 0.85 & 0.17 & 0.91 & 0.80 & 0.66 & 0.72 & 0.70 \\
+   &  & 0.3 & 0.72 & 0.25 & 0.93 & 0.81 & 0.78 & 0.80 & 0.77 \\
+  $H = 0.5$ & 0.52 & 0.1 & 0.87 & 0.21 & 0.91 & 0.82 & 0.73 & 0.74 & 0.74 \\
+   &  & 0.3 & 0.75 & 0.30 & 0.95 & 0.83 & 0.82 & 0.82 & 0.79 \\
+  $H = 1$ & 0.65 & 0.1 & 0.87 & 0.28 & 0.88 & 0.82 & 0.73 & 0.74 & 0.72 \\
+   &  & 0.3 & 0.78 & 0.40 & 0.93 & 0.82 & 0.82 & 0.80 & 0.78 \\
+  Gradient & 0.86 & 0.1 & 0.95 & 0.97 & 0.71 & 0.62 & 0.81 & 0.86 & 0.82 \\
+   &  & 0.3 & 0.91 & 0.98 & 0.81 & 0.73 & 0.86 & 0.87 & 0.85 \\
   \hline
   \end{tabular}
 \end{table}
@@ -3642,7 +3643,7 @@ The location-corrected GEA found a false window
 in 4--6\% of the replicates (its Simes test, 2--6\%),
 and LFMM2 in 0--1\% ($K = 1$) and 4--5\% ($K = 5$);
 binomial tests do not distinguish any of the rates of the location-corrected GEA
-or its Simes test from 5\% ($p \geq 0.25$).
+or its Simes test from 5\% ($p \geq 0.24$).
 \texttt{WZA} found a false window in 19--23\% of the replicates
 and the top-candidate method in 35--40\%.
 On sampled demes, the two methods found a false window

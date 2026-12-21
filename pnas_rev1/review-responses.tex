@@ -229,7 +229,7 @@ Its realized false-discovery rate is above the nominal 5\%
 but similar to that of LFMM2 (0.08--0.20, against 0.04--0.18),
 so we treat its hits as candidates (Discussion \llname{gradientlimit}).
 It also keeps most of its power when the environment is a planar gradient, collinear with location
-(0.39 at $\sigma_D = 0.1$, against 0.44--0.54 on the other maps and 0.33 for LFMM2; \Cref{tab:spatial}).
+(0.71 at $\sigma_D = 0.1$, against 0.88--0.92 on the other maps and 0.62 for LFMM2; \Cref{tab:spatial}).
 We've decided to use SHAP attribution to interrogate the prediction, not as a formal test
 (points \textit{1.2} and \textit{1.16}).
 
@@ -502,8 +502,8 @@ environment is a planar gradient, and thus collinear with location
 (\Cref{tab:spatial}). There, \ecolocator predicts the
 environment almost entirely through the predicted location (97--98\% of
 the attribution goes through that path).
-The location-corrected GEA nevertheless keeps most of its power
-(0.39 and 0.44 at $\sigma_D = 0.1$ and 0.3, against 0.33 and 0.38 for LFMM2 with $K = 5$),
+The location-corrected GEA nevertheless keeps most of its power for locally adapted windows
+(0.71 and 0.81 at $\sigma_D = 0.1$ and 0.3, against 0.62 and 0.73 for LFMM2 with $K = 5$),
 and its false-discovery rate there is its lowest on any map set
 (0.02 and 0.04, counting hits next to a QTL window as true; Supplementary Data~S1).
 It weights the spatial patterns of the predicted location
@@ -626,6 +626,19 @@ on demes, their power was at most 0.19 and 0.37,
 and the false-discovery rate of the top-candidate method rose to 0.22 (Supplementary Data~S1).
 In every condition, the location-corrected GEA ranked these windows better
 than either method on demes (AUC-PR higher by 0.06--0.72).
+
+The large differences in performance that the reviewer noted came from our submitted comparison,
+in which \ecolocator's attribution ranked the loci better than \texttt{WZA}.
+That result does not hold in the revision.
+For the submission we ran the \texttt{WZA} script with \texttt{-{}-empiricalP},
+so it used the parametric $p$-values of Kendall's $\tau_b$ as they were;
+we now let the script turn them into empirical $p$-values, as its documentation describes.
+With this change, on new simulations with 100 replicates, with the revised network,
+and with locally adapted windows as true positives,
+every GEA method ranks the locally adapted windows of the Wright--Fisher simulations almost perfectly
+(AUC-PR 0.96--1.00), and the attribution ranks them less well (0.55).
+These changes came together, so we cannot attribute the reversal to one of them.
+We therefore no longer use the attribution to find loci (point \textit{1.16}).
 As the reviewer suggests, we also added LFMM2, with $K = 1$ and $K = 5$
 (Methods, \textit{LFMM2}); we summarize that comparison in our reply to point \textit{1.1}.}
 
