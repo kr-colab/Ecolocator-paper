@@ -216,10 +216,10 @@ which tests each SNP against the environment
 and corrects for population structure with \ecolocator's predicted locations
 (Methods, \textit{Location-corrected GEA}).
 Across our 30 simulation conditions, it ranks locally adapted windows
-as well as LFMM2 with the better choice of $K$
-(AUC-PR from 0.02 below to 0.06 above), without needing a choice of $K$,
+about as well as LFMM2 with the better choice of $K$
+(its mean AUC-PR is between 0.02 lower and 0.06 higher than LFMM2's), without needing a choice of $K$,
 and better than WZA and the top-candidate method in every condition.
-At $q < 0.05$, it finds more locally adapted windows than LFMM2, WZA, or the top-candidate method
+At an FDR-controlled $q < 0.05$, it finds more locally adapted windows than LFMM2, WZA, or the top-candidate method
 in all 11 steady-state conditions
 (power 0.64--0.96, against 0.53--0.81 for LFMM2 with $K = 5$; \Cref{tab:gea-steady}).
 Without local adaptation, it finds a false window in 4--6\% of replicates,
@@ -228,7 +228,7 @@ and every replicate for the uncorrected $\tau_b$ (\Cref{tab:null}).
 Its realized false-discovery rate is above the nominal 5\%
 but similar to that of LFMM2 (0.08--0.20, against 0.04--0.18),
 so we treat its hits as candidates (Discussion \llname{gradientlimit}).
-It also keeps most of its power when the environment is a planar gradient, collinear with location
+It also keeps most of its power when the environment is collinear with location
 (0.71 at $\sigma_D = 0.1$, against 0.88--0.92 on the other maps and 0.62 for LFMM2; \Cref{tab:spatial}).
 We've decided to use SHAP attribution to interrogate the prediction, not as a formal test
 (points \textit{1.2} and \textit{1.16}).
@@ -275,9 +275,10 @@ the summed effect at site $i$ and the local optimum
 not yet sorted has a contribution near zero, so it no longer counts.
 
 We score every method against true positives built from these
-contributions: locally adapted QTL, by the rule of
+contributions: locally adapted QTL, according to the definition of
 \citet{booker_wza_2024} (summed contribution above 0.005), and major QTL,
-the fewest sites that together carry 80\% of $\sum_i |c_i|$.
+the fewest sites that together carry 80\% of the total contribution
+to local adaptation ($\sum_i |c_i|$, summed over all QTL sites).
 We keep the set of all QTL sites for comparison,
 and in the false-discovery rate we count a hit as true
 when its window or a neighboring window holds a QTL site,
@@ -498,8 +499,7 @@ $10^{-2}$ in our model.
 \end{itemize}
 
 \textit{Collinear environment and geography.} We added maps on which the
-environment is a planar gradient, and thus collinear with location
-(\Cref{tab:spatial}). There, \ecolocator predicts the
+environment is a gradient, and thus collinear with location (\Cref{tab:spatial}). There, \ecolocator predicts the
 environment almost entirely through the predicted location (97--98\% of
 the attribution goes through that path).
 The location-corrected GEA nevertheless keeps most of its power for locally adapted windows
@@ -605,14 +605,18 @@ given that many people still use that approach a lot.
 \end{point}
 
 \reply{We agree, and we now note this difference and test it.
-We ran \texttt{WZA} and the top-candidate method as the script's documentation describes,
-on individual genotypes, and also on the allele frequencies of sampled demes,
-as in \citet{booker_wza_2024}: squares of $1 \times 1$ units with at least 20 sampled individuals,
-20 individuals drawn from each
+We ran \texttt{WZA} and the top-candidate method in two ways.
+The first follows the script's documentation, with each individual as its own sampling unit
+(Kendall's $\tau_b$ between the individual's genotype and its local optimum).
+The second uses the allele frequencies of sampled demes, as in \citet{booker_wza_2024},
+where a deme is a square of $1 \times 1$ units with at least 20 sampled individuals,
+and we drew 20 individuals from each
 (Methods, \textit{\texttt{WZA} and the top-candidate method}) \revref.
-On demes, both methods ranked locally adapted windows less well than on individual genotypes,
-\texttt{WZA} in 29 of our 30 simulation conditions (AUC-PR up to 0.15 lower)
-and the top-candidate method in all 30 (0.07--0.29 lower),
+Our main comparison (\Cref{fig:gea-comparison}) uses the individual version,
+which was the stronger of the two.
+Both methods ranked locally adapted windows less well on demes than on individuals.
+The AUC-PR of \texttt{WZA} was lower on demes in 29 of our 30 simulation conditions (by up to 0.15),
+and that of the top-candidate method was lower in all 30 (by 0.07--0.29),
 and without local adaptation they found a false window in 16--34\% of the replicates,
 against 19--40\% on individuals (\Cref{tab:null}; Supplementary Data~S1).
 Our demes use at most 500 individuals (25 squares of 20),
@@ -638,7 +642,6 @@ With these changes, the result reversed in the Wright--Fisher simulations,
 which follow the design of \citet{booker_wza_2024}.
 There, every GEA method now ranks these windows almost perfectly (AUC-PR 0.96--1.00),
 and the attribution ranks them less well (0.55).
-These changes came together, so we cannot attribute the reversal to one of them.
 In our continuous-space simulations, the attribution still ranks these windows better than \texttt{WZA}
 in all 29 conditions (by 0.06--0.71) and better than the top-candidate method in 27,
 but less well than the location-corrected GEA in 25 (Supplementary Data~S1).

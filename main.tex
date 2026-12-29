@@ -1502,7 +1502,7 @@ from $R^2$ = 0.75 and 0.39 on the chessboard
 to 0.95 and 0.91 on the gradient ($\sigma_D$ = 0.1 and 0.3).
 On the gradient, 97--98\% of the prediction went through
 \ecolocator's predicted location.
-In a series in which the QTL mutation rate rose across the threshold
+In simulations in which the QTL mutation rate rose across the threshold
 of \citet{sakamoto_mutation_2024},
 above which the loci that carry local adaptation turn over instead of persisting
 (Supplement, \textit{Polygenic architectures across the threshold for stable local adaptation}),
@@ -1663,10 +1663,13 @@ Across all 30 simulation conditions,
 the location-corrected GEA ranked locally adapted windows
 better than the top-candidate method and \texttt{WZA} in every condition
 (AUC-PR higher by 0.02--0.14 and 0.04--0.73),
-and as well as LFMM2 with the better $K$ (from 0.02 below to 0.06 above; \Cref{fig:gea-compact}).
-On the allele frequencies of sampled demes,
-\texttt{WZA} and the top-candidate method ranked these windows less well than on individual genotypes,
-in 29 and 30 of the 30 conditions (Supplementary Data~S1).
+and about as well as LFMM2 with the better $K$
+(difference in AUC-PR, location-corrected GEA minus LFMM2, from $-0.02$ to $+0.06$; \Cref{fig:gea-compact}).
+We ran \texttt{WZA} and the top-candidate method with each individual as its own sampling unit
+(Kendall's $\tau_b$ between genotype and local optimum).
+On the allele frequencies of sampled demes, the design of \citet{booker_wza_2024},
+\texttt{WZA} ranked these windows less well in 29 of the 30 conditions
+and the top-candidate method in all 30 (Supplementary Data~S1).
 For windows with any QTL,
 most of which hold only QTL that contribute little to local adaptation
 (in architectures 1--3, about 6\% of windows are locally adapted,
@@ -1689,14 +1692,14 @@ and its Simes window test lowered it to 0.03--0.13.
 Without local adaptation, it found a false window in 4--6\% of the replicates,
 LFMM2 in 0--5\%, and \texttt{WZA} and the top-candidate method in 19--40\% (\Cref{tab:null}).
 
-In the series across the threshold for stable local adaptation,
+In the simulation series across the threshold for stable local adaptation,
 locus discovery weakened as the QTL mutation rate increased (\Cref{tab:polygenicity}).
 For windows with a major QTL,
 the power of the location-corrected GEA fell from 1.00 to 0.16,
 that of LFMM2 from 0.99 to 0.08,
 and that of the top-candidate method from 0.77 to 0.02,
 while \texttt{WZA} found few of these windows at any rate (power at most 0.14).
-When the optimum was a planar gradient, and so collinear with location,
+When the optimum was a gradient that was collinear with location,
 the location-corrected GEA kept most of its power for locally adapted windows
 (0.71 at $\sigma_D = 0.1$, against 0.88--0.92 on the other maps and 0.62 for LFMM2;
 \Cref{tab:spatial}),
@@ -1709,7 +1712,7 @@ and single SNPs about as well (0.08--0.26, against 0.09--0.26);
 in the Wright--Fisher simulations, it ranked locally adapted windows far less well
 (0.55, against 0.96--1.00).
 The attribution has no null distribution (previous section),
-so we use it to describe what \ecolocator's predictions rest on,
+so we use it to interpret what \ecolocator's predictions rely on,
 not to find loci.
 
 \begin{figure}[H]
@@ -1938,9 +1941,10 @@ The location-corrected GEA found 34 SNPs associated with MCMT at $q < 0.05$,
 These hits changed little with the number of knots.
 With three or eight knots, the GEA found 30 and 32 of the 34 MCMT hits and no others,
 and the same MSP and SHM hits.
-The hits were concentrated among the high-attribution SNPs:
-19 of the 34 MCMT hits, all 4 MSP hits, and 8 of the 9 SHM hits
-were among the 189 SNPs with the highest attribution for the same variable,
+We call the 189 SNPs (the top 1\%) with the highest mean $\lvert\mathrm{SHAP}\rvert$
+for a prediction target its high-attribution SNPs (Methods, \textit{Model training and feature attribution}).
+The hits were concentrated among the high-attribution SNPs for the same variable,
+which included 19 of the 34 MCMT hits, all 4 MSP hits, and 8 of the 9 SHM hits,
 against fewer than one expected by chance for each.
 These 31 SNP--variable pairs make up 27 candidate loci
 (the 4 MSP candidates are also SHM candidates; \Cref{tab:dfir-candidates}).
@@ -2161,7 +2165,7 @@ and that detecting most causal loci
 requires tolerating a substantial false positive rate
 \citep{lotterhos_whitlock_2015, booker_wza_2024}.
 Locus discovery faces this trade-off whatever the method.
-In the series across the threshold for stable local adaptation,
+In the simulations that cross the threshold for stable local adaptation,
 the power of the location-corrected GEA fell from 1.00 to 0.16
 as the architecture became more polygenic (\Cref{tab:polygenicity}),
 and attribution scores, which have no null distribution,
@@ -2231,7 +2235,7 @@ Window methods have a different strength.
 For windows with any QTL, most of which hold only QTL that contribute little to local adaptation,
 the top-candidate method sometimes ranked better than the GEA's strongest SNP,
 consistent with its pooling the evidence of several SNPs in a window,
-and the GEA's Simes window test, which also pools them, closed most of that gap (Results).
+and the GEA's Simes window test, which also pools them, compared favorably with it (Results).
 The GEA's realized false-discovery rate was above the nominal 5\% (0.08--0.20, similar to that of LFMM2),
 so its $q$-values are best read as approximate,
 although without local adaptation it found a false window in only 4--6\% of the replicates.
@@ -2265,9 +2269,11 @@ As noted above, some of this overlap likely reflects correlation among
 the target variables themselves rather than independently causal shared
 loci, and it arose almost entirely through the part of the attribution
 that passes through the predicted location (\Cref{tab:dfir-path-overlap}).
-Still, the low overlap between the more weakly correlated targets
-(latitude and MCMT, 6.9\%) and the few SNPs that the parts through the polygenic scores
-shared with the geographic sets (7--18 of 189) suggest that \ecolocator is not simply
+Still, the more weakly correlated targets shared few SNPs (latitude and MCMT, 6.9\%).
+\ecolocator also uses the SNPs in a second way, through a polygenic score for each climate variable,
+and the 189 SNPs with the highest attribution through that score
+included only 7--18 of the high-attribution SNPs for longitude or latitude.
+Both results suggest that \ecolocator is not simply
 handing the same spatially structured loci high attribution for every
 target, and that a meaningful part of the signal is specific to each
 axis of geographic or environmental variation.
