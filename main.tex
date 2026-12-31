@@ -10,6 +10,7 @@
 \usepackage{amsmath}
 \usepackage{lineno}
 \usepackage[export]{adjustbox}
+\usepackage{array}
 \usepackage{float}
 \usepackage[labelfont=bf,justification=raggedright,singlelinecheck=false]{caption}
 \usepackage{fancyhdr}
@@ -325,8 +326,7 @@ the distance between that climate and a new site,
 which predicts maladaptation after a move or a change in climate.
 For loci, the same separation gives
 a genotype--environment association (GEA) test
-that uses \ecolocator's predicted location
-as the covariate for population structure.
+that corrects for population structure with \ecolocator's predicted location.
 Both come from the same fitted model.
 We test \ecolocator in simulations
 against GEA methods (LFMM2, \texttt{WZA}, and the top-candidate method)
@@ -397,12 +397,12 @@ Both the CLI and Python API accept standard genotype formats
 (VCF, Zarr, tab-delimited matrices) as input,
 facilitating integration into existing 
 genomic workflows, whether working in Python or from the command line.
+The package also runs a genotype--environment association (GEA) test
+that corrects for population structure with \ecolocator's predicted locations
+(Methods, \textit{Location-corrected GEA}).
 
-% TODO (JR): when the genomic offset / GEA sections are written, add one
-% clause to this overview naming the two extra capabilities, e.g.
-% "...and also estimates genomic offsets to target environments and runs
-% a location-corrected genotype--environment association (GEA) scan."
-% - crossref new gea sections once theyare there
+% TODO (JR, offsets PR): add one clause to this overview naming the genomic offset,
+% e.g. "...and estimates genomic offsets to target environments."
 
 \subsection{Preprocessing}
 
@@ -453,8 +453,8 @@ The predicted location enters the correction head through a gradient stop:
 during training, the covariate error cannot change the location route.
 The location route is therefore trained only by the location error,
 and its prediction describes population structure.
-This lets the predicted location serve as the covariate for structure
-in the location-corrected GEA (Methods, \textit{Location-corrected GEA}),
+This lets the location-corrected GEA correct for population structure with the predicted location
+(Methods, \textit{Location-corrected GEA}),
 and it lets the attribution of each covariate split into a part
 through the score and a part through the predicted location
 (Methods, \textit{Feature attribution}).
@@ -529,7 +529,7 @@ and they never train it.
     \label{fig:architecture}
 \end{figure}
 
-In practice, an end-to-end \ecolocator analysis consists of five steps:
+In practice, an end-to-end \ecolocator analysis consists of six steps:
 \begin{enumerate}
 \item Assemble a training dataset consisting of filtered genotype data 
 in a supported format (VCF, Zarr, or tab-delimited matrix) 
@@ -560,25 +560,28 @@ saved model directory and a genotype file containing the target samples.
 \item (\textbf{Optional}) Quantify per-SNP importance for predicted samples 
 using \texttt{ecolocator attribute}, which computes SHAP values to 
 identify loci driving each prediction.
+
+\item (\textbf{Optional}) Test each SNP for association with each environmental covariate,
+correcting for population structure with the leave-one-out predicted locations of step 3,
+using \texttt{ecolocator gea} (Methods, \textit{Location-corrected GEA}).
 \end{enumerate}
 
-% TODO (JR): add optional steps for the two CLI commands not yet
+% TODO (JR): add optional steps for the CLI commands not yet
 % covered here, once the genomic offset section is written:
 %   - ecolocator offset: genomic offsets of samples to target sites
 %     (common gardens, future climates); covariates weighted by
 %     env_weights_ / env_mse_ from cross-fitting. Cite the offset
 %     section; mention the two cross-fit caveats there, not here.
-%   - ecolocator gea: location-corrected GEA, testing each SNP against
-%     each environmental variable with a spline of the predicted location
-%     as the population-structure correction.
 %   Also: mention by_path SHAP (score vs. location path) in step 5 or in
 %   Feature attribution, and update "steps 3--4" / "step 5" in the closing
 %   paragraph if the numbering changes.
 
 The predicted coordinates and environmental values from steps 3--4 provide 
-continuous estimates of geographic and climatic origin, and SHAP attributions 
-from step 5 can be used to identify loci contributing most strongly to each prediction.
-More details are given below. 
+continuous estimates of geographic and climatic origin,
+the SHAP attributions from step 5 show which loci each prediction rests on,
+and the GEA of step 6 tests each SNP for association with the environment
+after correcting for population structure.
+More details are given below.
 
 \section{Methods}
 
@@ -977,64 +980,87 @@ individuals that live near each other share ancestry,
 and they also share an environment,
 so a neutral SNP can follow the environment
 only because of where its carriers live.
-To find loci, we use a GEA that removes this effect
+To find loci, we use a GEA that corrects for this effect
 with the location that \ecolocator predicts
 from each individual's genotypes.
-The test has four steps.
+The test has five steps.
 
 \paragraph{Predicted locations.}
 Each individual gets one predicted location $(\hat{x}_i, \hat{y}_i)$
 from a model that did not see it.
-We split the individuals into five folds,
-and an \ecolocator model fitted to the other four folds
-predicts the individuals of each fold.
-The folds only make sure that no prediction
-comes from a model that saw the individual;
+In the simulations, we split the individuals into five folds,
+and a model fitted to four folds predicts the individuals of the fifth;
+in \dfir, we use the leave-one-out predictions,
+in which a model fitted to all other trees predicts the held-out tree.
+This only ensures that no location comes from a model that saw the individual;
 the steps below use all individuals together.
 
-\paragraph{Spline basis.}
+\paragraph{Spatial patterns.}
 On each axis we place $k$ knots at even spacing
-between the smallest and the largest predicted coordinate
-of all individuals.
+between the smallest and the largest predicted coordinate.
 The knots define $k + 2$ cubic B-splines per axis,
-smooth bumps that cover the range.
-Their tensor product gives $(k + 2)^2$ functions $B_m(\hat{x}, \hat{y})$,
+smooth bumps that cover the range,
+and their tensor product gives $(k + 2)^2$ functions of the predicted location,
 each a smooth bump over one rectangle of the landscape.
-We evaluate every function at every individual's predicted location,
-which gives one matrix with one row per individual
-and $(k + 2)^2$ columns;
-every SNP uses the same matrix.
-We use $k = 5$ (49 functions);
-with fewer than 10 individuals per function
-we use fewer knots, down to 2 (16 functions).
+Evaluated at every individual and centered,
+these functions span up to $M = (k + 2)^2 - 1$ spatial patterns
+(fewer when part of the rectangle holds no individuals, as in a corner of the \dfir range),
+smooth surfaces over the predicted locations,
+which we take as the orthonormal columns of a matrix $P$
+with one row per individual.
+We use $k = 5$, which gives up to 48 patterns and needs at least 50 individuals.
 
-\paragraph{Regression.}
-For each SNP $j$, we fit by least squares, over all individuals $i$,
+\paragraph{Pattern weights.}
+Population structure makes SNPs across the genome vary together
+along some of these patterns.
+We measure how strongly:
+we standardize the tested SNPs,
+compute their covariance along the $M$ patterns,
+and rotate the patterns to its eigenvectors.
+For each rotated pattern $m$, $\delta_m$ is the genome's variance along the pattern
+divided by its mean variance along a direction outside the patterns, minus one
+(and at least zero),
+that is, how much more the genome varies along pattern $m$
+than along a direction without spatial structure.
+
+\paragraph{Weighted statistic.}
+For SNP $j$ and environmental variable $e$, the model is
 \begin{equation}
-g_{ij} = b_0 + b_j\, e_i
-+ \sum_{m} c_{jm}\, B_m(\hat{x}_i, \hat{y}_i) + \varepsilon_{ij},
+g_j = \mu + b_j\, e + P u_j + \varepsilon_j,
+\qquad u_{jm} \sim N(0, \delta_m \sigma_j^2),
+\quad \varepsilon_j \sim N(0, \sigma_j^2 I),
 \label{eq:correctedgea}
 \end{equation}
-where $g_{ij}$ is the genotype (0, 1, or 2 copies of the allele)
-and $e_i$ the environment of individual $i$.
-The basis is the same for every SNP,
-but each SNP gets its own coefficients $c_{jm}$.
-These coefficients give SNP $j$ its own smooth surface over the landscape:
-the genotype expected from where the individual's genotypes place it,
-that is, the SNP's allele-frequency map.
-The coefficient $b_j$ is the association with the environment
-beyond that surface.
-This is the idea of the correction by principal components in a GWAS,
-with a flexible function of the predicted location
-as the covariates for structure.
+where $g_j$ holds the genotypes of all individuals (0, 1, or 2 copies of the allele)
+and $e$ their environments.
+The term $P u_j$ gives SNP $j$ a smooth surface over the landscape
+whose spread along each pattern follows that of the genome,
+so the genotypes of SNP $j$ have covariance $\sigma_j^2 S$, with
+$S = P\,\mathrm{diag}(1 + \delta)\,P^\top + (I - P P^\top)$.
+With $e$ and $g_j$ centered, the statistic is
+\begin{equation}
+t_j = e^\top W g_j,
+\qquad
+W = P\,\mathrm{diag}\big((1 + \delta)^{-\gamma}\big)\,P^\top + (I - P P^\top),
+\end{equation}
+with variance $\sigma_j^2\, e^\top W S W e$ when $b_j = 0$.
+We use $\gamma = 0.5$, which whitens the genotypes by $S^{-1/2}$
+and correlates them with the environment as it is;
+$\gamma = 1$ would be generalized least squares, as in a linear mixed model,
+and $\gamma = 0$ plain regression with a standard error that allows for structure.
+The estimate is $\hat{b}_j = t_j / e^\top W e$,
+$\hat{\sigma}_j^2$ is the SNP's residual variance after this effect, measured with $S^{-1}$,
+and $z_j = \hat{b}_j / \mathrm{SE}(\hat{b}_j)$.
+Patterns along which the whole genome varies strongly count less,
+and variation outside the patterns counts fully,
+so a SNP is significant when its cline with the environment
+is steeper than the clines of the genome along the same patterns.
 
 \paragraph{Calibration.}
-The statistic of SNP $j$ is $z_j = \hat{b}_j / \mathrm{SE}(\hat{b}_j)$.
-As in LFMM2 \citep{caye_lfmm2_2019},
-we divide all $z_j$ by $\sqrt{\lambda}$,
-where $\lambda = \mathrm{median}(z_j^2) / 0.456$
-is the genomic inflation factor,
-and compute two-sided $p$-values
+The genomic inflation factor is $\lambda = \mathrm{median}(z_j^2) / 0.455$,
+where 0.455 is the median of a $\chi^2_1$ variable.
+When $\lambda > 1$, we divide all $z_j$ by $\sqrt{\lambda}$, as in LFMM2 \citep{caye_lfmm2_2019};
+we then compute two-sided $p$-values
 and Benjamini--Hochberg $q$-values \citep{benjamini_hochberg_1995}.
 Population structure inflates the statistics of common SNPs
 much more than those of rare SNPs,
@@ -1049,17 +1075,16 @@ The gradient stop keeps the environmental values from training the trunk
 and location head (\textit{Model architecture}; \Cref{fig:architecture}),
 and each individual's predicted location comes from a model
 that did not see that individual.
-The true location also sets the environment,
-so a correction by the true location
-would also remove the signal of the environment.
-The predicted location does the same
-when the environment changes steadily across space,
-because it then also predicts the environment
-(Discussion, \textit{Strengths and limitations}; \Cref{tab:spatial}).
+The true location would also carry the environment.
+When the environment is itself a smooth function of location,
+as on a gradient, it lies largely along the spatial patterns;
+removing the patterns entirely would remove the environment too,
+whereas weighting them by the genome's structure keeps the test's power
+(\Cref{tab:spatial}).
 
 \paragraph{Software.}
 The test is in the \ecolocator package
-(the command \texttt{ecolocator gea}).
+(the command \texttt{ecolocator gea}, with $\gamma$ set by \texttt{--gamma}).
 It reads the genotypes, the environmental variables,
 and a table of predicted locations,
 for example the leave-one-out predictions of \texttt{ecolocator loo}.
@@ -1113,7 +1138,7 @@ and the script corrects its $p$-value for the number of SNPs per window.
 The top-candidate method counts the SNPs of a window
 whose empirical $p$-value is in the top 1\% genome-wide,
 and tests for an excess with a binomial test whose expectation is 1\%.
-\citet{booker_wza_2024} analyzed allele frequencies of sampled demes.
+\citet{booker_wza_2024} analyzed allele frequencies of sampled demes.\revpoint{1}{9}
 We ran both methods on the individual genotypes,
 and also on demes:
 squares of $1 \times 1$ units with at least 20 sampled individuals,
@@ -1283,35 +1308,34 @@ using a two-sided paired Wilcoxon signed-rank test
 on absolute error ($n = 678$).
 As with the predictions, each tree's SHAP values (Methods, \textit{Feature attribution})
 came from the model that had not seen that tree.
-We averaged absolute SHAP values over the 348 trees,
+We averaged absolute SHAP values over the 678 trees,
 giving each of the 18,932 SNPs a score for each of the five targets
 (longitude, latitude, MCMT, MSP, and SHM).
 For each of the three climate variables, we also scored the two parts of its attribution separately:
 the part through the SNP's polygenic score
 and the part through the predicted location.
-For each of these scores, we retained the 179 highest-scoring SNPs
-(approximately the top 1\%)
-as candidate loci for comparison and biological interpretation;
+For each of these scores, we retained the 189 highest-scoring SNPs (the top 1\%)
+as high-attribution sets for comparison and biological interpretation;
 this threshold was used for prioritization rather than as a test of
 statistical significance.
-We then compared pairwise overlap among these SNP sets 
-(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap}) % TODO (GEA PR): add tab:dfir-path-overlap back once the table exists.
+We then compared pairwise overlap among these SNP sets
+(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap})
 to determine the extent to which geographic and climatic predictions,
 and the two parts of each climate prediction,
 relied on shared genomic features.
-We also ran the location-corrected GEA (Methods, \textit{Location-corrected GEA})
-for MCMT, MSP, and SHM,
-with each tree's predicted location as the structure covariate,
-three knots per axis (the most that 348 trees allow at ten trees per spline term),
-and SNPs with a minor-allele frequency of at least 0.05 (16,850 SNPs).
-% TODO (GEA PR): update the SHAP / top-set / GEA sentences below to the 678-tree run
-%   (top 1% = 189 SNPs; knots; MAF >= 0.05 SNP count).
+To find loci, we ran the location-corrected GEA (Methods, \textit{Location-corrected GEA})
+for MCMT, MSP, and SHM on the 16,829 SNPs with a minor-allele frequency of at least 0.05;
+with three or eight knots per axis instead of five,
+the numbers of significant SNPs were similar (Results).
+We call a SNP a candidate locus for a climate variable
+if it was significant in the GEA ($q < 0.05$)
+and among the 189 SNPs with the highest total attribution for that variable.
 As a supplemental analysis, we aligned array probe sequences to a recent
 draft assembly (DFv5.29) and, restricting to primary,
 high-confidence alignments (MAPQ $\geq$ 30), recovered approximate
 chromosomal positions for 17,833 of the 18,932 SNPs.
-We use these positions only to plot attribution scores along the genome (\Cref{fig:shap-manhattan-dfir});
-% TODO (figures commit): also cite the by-path Manhattan figure once its label exists.
+We use these positions only to plot attribution scores along the genome
+(\Cref{fig:shap-manhattan-dfir,fig:shap-manhattan-dfir-path});
 they play no role in prediction.
 
 \paragraph{Sample size.}
@@ -1328,20 +1352,24 @@ at a fixed spatial coverage (\Cref{fig:dfir-learning-curve}).
 
 \paragraph{Functional annotation.}
 To characterize the potential biological functions represented
-among high-attribution loci, SNP identifiers were used to retrieve their source
-cDNA sequences \citep{howe_axiom_2020}. Available sequence annotations included best protein matches
-to \textit{Arabidopsis thaliana} and \textit{Populus trichocarpa},
-along with Mercator gene descriptions and PANTHER functional classes and family
-identifiers. We used these annotations descriptively to identify recurring biological
+among the high-attribution sets and candidate loci,
+we used each SNP's identifier to retrieve its source cDNA sequence
+from the reference transcriptome from which the array was designed
+\citep{howe_snp_2013, howe_axiom_2020}.
+The annotations of these sequences include the best protein matches
+to \textit{Arabidopsis thaliana}, with Mercator4 gene descriptions
+and MapMan functional bins \citep{bolger_mapman_2021};
+the best protein matches to \textit{Populus trichocarpa},
+found with DIAMOND \citep{buchfink_sensitive_2021};
+and PANTHER protein classes and family identifiers
+(release 20.0; \citealp{thomas_panther_2022}).
+We used these annotations descriptively to identify recurring biological
 functions and functional themes among high-attribution loci and to compare these patterns
 across prediction targets. Because these functional assignments rely in part on
 homology to angiosperm proteins and SHAP quantifies predictive importance
 rather than causality, we interpret the resulting annotations as a means of
-prioritizing and biologically contextualizing candidate loci rather than as
+prioritizing and biologically contextualizing these SNPs rather than as
 evidence that individual SNPs are causal targets of local adaptation.
-
-% TODO: Confirm the specific annotation resource/database versions with Rich
-% and add citations for PANTHER and Mercator as appropriate.
 
 \paragraph{Validation against USFS seed zones.}
 To assess whether prediction errors are biologically meaningful,
@@ -1474,8 +1502,10 @@ from $R^2$ = 0.75 and 0.39 on the chessboard
 to 0.95 and 0.91 on the gradient ($\sigma_D$ = 0.1 and 0.3).
 On the gradient, 97--98\% of the prediction went through
 \ecolocator's predicted location.
-Across the threshold for stable local adaptation of
-\citet{sakamoto_mutation_2024},
+In simulations in which the QTL mutation rate rose across the threshold
+of \citet{sakamoto_mutation_2024},
+above which the loci that carry local adaptation turn over instead of persisting
+(Supplement, \textit{Polygenic architectures across the threshold for stable local adaptation}),
 \ecolocator predicted the environment about equally well at every level
 ($R^2$ = 0.69--0.71; \Cref{tab:polygenicity}).
 Without local adaptation,
@@ -1608,90 +1638,109 @@ eliminating predictive accuracy (X $R^2=-0.507$, Y $R^2=-0.426$, Env. $R^2=-0.42
 
 \subsection{Comparison of \ecolocator to other GEA methods}
 
-% FIGURES: Figure 4 and fig:gea-comparison-regimes show the submitted
-% runs and the label-derived SHAP scores; replace them with the revision runs.
-To find loci, we use \ecolocator's predicted locations
-as the covariate for population structure
-in a genotype--environment association test
+To find loci, we use a genotype--environment association test
+that corrects for population structure with \ecolocator's predicted locations
 (location-corrected GEA; Methods).
-We compared it with LFMM2, \texttt{WZA}, the top-candidate method,
-and Kendall's $\tau_b$ without a correction,
-mainly at the level of 10~kb windows (Methods; \Cref{fig:gea-comparison}).
+We compared it with LFMM2, \texttt{WZA}, and the top-candidate method
+at the level of 10~kb windows for the locally adapted windows (Methods; \Cref{fig:gea-comparison})
+and also for windows with a major QTL or any QTL and in every simulation condition
+(\Cref{fig:gea-comparison-supp,fig:gea-compact}; Supplementary Data~S1).
+As a reference, we also ran Kendall's $\tau_b$ without a correction for population structure,
+the single-SNP statistic from which \texttt{WZA} and the top-candidate method are built;
+it found false windows in every replicate without local adaptation (\Cref{tab:null}),
+so we do not show it in \Cref{fig:gea-comparison}.
 
+The location-corrected GEA ranked locally adapted windows best
+in all four regimes of \Cref{fig:gea-comparison},
+with a mean AUC-PR of 0.62--0.71 in the three architectures,
+against 0.59--0.70 for LFMM2 with $K = 5$, 0.52--0.63 for the top-candidate method,
+and 0.41--0.46 for \texttt{WZA}.
+Its lead over LFMM2 was small (it ranked the windows better in 48--53\% of the replicates),
+whereas it ranked them better than the top-candidate method and \texttt{WZA}
+in 63--68\% and 83--86\% of the replicates (\Cref{fig:gea-comparison}).
+In the Wright--Fisher simulations, every method ranked these windows almost perfectly (0.96--1.00).
+Across all 30 simulation conditions,
+the location-corrected GEA ranked locally adapted windows
+better than the top-candidate method and \texttt{WZA} in every condition
+(AUC-PR higher by 0.02--0.14 and 0.04--0.73),
+and about as well as LFMM2 with the better $K$
+(difference in AUC-PR, location-corrected GEA minus LFMM2, from $-0.02$ to $+0.06$; \Cref{fig:gea-compact}).
+We ran \texttt{WZA} and the top-candidate method with each individual as its own sampling unit
+(Kendall's $\tau_b$ between genotype and local optimum).
+On the allele frequencies of sampled demes, the design of \citet{booker_wza_2024},
+\texttt{WZA} ranked these windows less well in 29 of the 30 conditions
+and the top-candidate method in all 30 (Supplementary Data~S1).
+For windows with any QTL,
+most of which hold only QTL that contribute little to local adaptation
+(in architectures 1--3, about 6\% of windows are locally adapted,
+against 20--52\% that hold any QTL),
+the top-candidate method ranked better than the GEA's strongest SNP
+in 7 of the 30 conditions, by up to 0.08
+(in architectures 2 and 3, AUC-PR 0.62 and 0.71, against 0.54 and 0.64).
+The GEA's Simes window test, which also combines the SNPs of a window,
+trailed the top-candidate method in only 3 conditions, by at most 0.03
+(\Cref{fig:gea-comparison-supp,fig:gea-compact}).
+
+At $q < 0.05$, the location-corrected GEA found more locally adapted windows
+than LFMM2, \texttt{WZA}, or the top-candidate method in every steady-state condition
+(power 0.64--0.96, against 0.53--0.81 for LFMM2 with $K = 5$; \Cref{tab:gea-steady}),
+whereas \texttt{WZA} and the top-candidate method found few (power at most 0.24 and 0.47).
+Its realized false-discovery rate,
+counting hits on or next to a QTL window as true,
+was above the nominal 5\% but similar to that of LFMM2 (0.08--0.20, against 0.04--0.18),
+and its Simes window test lowered it to 0.03--0.13.
+Without local adaptation, it found a false window in 4--6\% of the replicates,
+LFMM2 in 0--5\%, and \texttt{WZA} and the top-candidate method in 19--40\% (\Cref{tab:null}).
+
+In the simulation series across the threshold for stable local adaptation,
+locus discovery weakened as the QTL mutation rate increased (\Cref{tab:polygenicity}).
 For windows with a major QTL,
-the location-corrected GEA ranked as well as LFMM2 with the better $K$
-in every condition (AUC-PR within 0.03; 0.50--0.84),
-without a choice of $K$,
-and better than \texttt{WZA} (0.25--0.61)
-and the top-candidate method (0.50--0.74).
-At $q < 0.05$, it had the most power of all the methods
-except the uncorrected $\tau_b$
-in 8 of the 11 conditions of \Cref{tab:supptable2}
-(0.11--0.63 for windows with any QTL);
-in the other three, all at $\sigma_D = 0.1$
-($\sigma_K = 0.5$ with architectures 1 and 2, and $\sigma_K = 0.7$),
-LFMM2 with $K = 5$ had at most 0.02 more.
-The location-corrected GEA's false-discovery rate was 0.08--0.28,
-against 0.05--0.22 for LFMM2 with $K = 5$;
-its Simes window test lowered the false-discovery rate to 0.04--0.20.
-\texttt{WZA} and the top-candidate method found few windows
-(power at most 0.08).
-Without local adaptation (\Cref{tab:null}),
-the location-corrected GEA found a false window in 0--8\% of the replicates,
-LFMM2 in 0--5\%,
-\texttt{WZA} in 19--23\%,
-and the top-candidate method in 35--40\%.
-Across the threshold for stable local adaptation (\Cref{tab:polygenicity}),
-locus discovery weakened for every method:
-for windows with a major QTL,
-the power of the location-corrected GEA fell from 0.98 to 0.14
-as the QTL mutation rate increased.
-At the lowest rate, where all QTL arise in one 20~kb region,
-both the location-corrected GEA and LFMM2 with $K = 5$ found many windows without a QTL
-(false-discovery rates 0.71 and 0.53, respectively),
-likely because strong selection on a few sites
-gives linkage disequilibrium along the 1~Mb chromosome.
-When the environment was collinear with location (\Cref{tab:spatial}),
-the location-corrected GEA lost most of its signal at $\sigma_D = 0.1$
-(power 0.07, against 0.33 for LFMM2).
+the power of the location-corrected GEA fell from 1.00 to 0.16,
+that of LFMM2 from 0.99 to 0.08,
+and that of the top-candidate method from 0.77 to 0.02,
+while \texttt{WZA} found few of these windows at any rate (power at most 0.14).
+When the optimum was a gradient that was collinear with location,
+the location-corrected GEA kept most of its power for locally adapted windows
+(0.71 at $\sigma_D = 0.1$, against 0.88--0.92 on the other maps and 0.62 for LFMM2;
+\Cref{tab:spatial}),
+because it weights the spatial patterns of the predicted location
+by how strongly the genome follows them rather than removing them (Methods).
 
-\ecolocator's attribution ranked QTL about as well as the GEAs
-(window-level AUC-PR for major QTL 0.53--0.85;
-at the SNP level it was the highest single-SNP score
-in 8 of the 11 conditions, AUC-PR 0.08--0.27),
-but it has no null distribution (previous section),
-so we compare it by ranking only.
-In the discrete-space Wright--Fisher simulations,
-the attribution recovered adaptive loci well:
-pooled over the 27 replicates with attribution output,
-its AUC-PR was 0.73,
-against 0.50 for \texttt{WZA}
-and 0.07 for the top-candidate method
-(random expectation 0.015).
-The mean AUC-PR per replicate was 0.78, 0.62, and 0.10,
-and the attribution ranked adaptive loci higher than \texttt{WZA}
-in 21 of the 27 replicates.
+\ecolocator's attribution ranked windows with a major QTL less well than the location-corrected GEA
+in 8 of the 11 steady-state conditions (AUC-PR up to 0.13 lower, and at most 0.01 higher in the other three)
+and single SNPs about as well (0.08--0.26, against 0.09--0.26);
+in the Wright--Fisher simulations, it ranked locally adapted windows far less well
+(0.55, against 0.96--1.00).
+The attribution has no null distribution (previous section),
+so we use it to interpret what \ecolocator's predictions rely on,
+not to find loci.
 
 \begin{figure}[H]
-    \adjustimage{width=1.1\textwidth,center}{figures/GEAcomparisonfig.pdf}
-    \caption{AUC-PR curve comparison between SHAP, \texttt{WZA}, and top-candidate methods.
-    Each column represents a different simulation regime. \textbf{Column a)} represents
-    genetic architecture 1, \textbf{Column b)} represents genetic architecture 2,
-    and \textbf{Column c)} represents genetic architecture 3. \textbf{Column d)}
-    represents the Wright--Fisher, discrete-space simulation regime. The top row
-    shows violin plots of per-replicate AUC-PR values, where each point represents
-    one simulation replicate, the horizontal bar indicates the mean, and the
-    annotated value gives the mean AUC-PR for each method; this view captures
-    replicate-to-replicate variability in performance. The bottom row shows
-    precision-recall curves constructed by pooling SNPs across all simulation
-    replicates within each regime, with the annotated AUC-PR giving the area
-    under each pooled curve; this reflects global discriminatory performance
-    and is not directly comparable to the per-replicate means shown above. In all panels,
-    purple indicates \ecolocator\texttimes{}SHAP, yellow indicates \texttt{WZA},
-    and blue indicates the top-candidate method.}
+    \adjustimage{width=1.1\textwidth,center}{figures/Fig4_GEA.pdf}
+    \caption{\textbf{The location-corrected GEA compared with other GEA methods.}
+    How well each method ranks locally adapted 10~kb windows
+    (windows whose QTL sites together contribute more than 0.005 to local adaptation; Methods),
+    for genetic architectures 1--3 at $\sigma_D = 0.1$ and $\sigma_K = 0.5$
+    (\textbf{a}--\textbf{c}; the QTL regions of the 1~Mb chromosome are drawn above each column)
+    and in the discrete-space Wright--Fisher simulations
+    (\textbf{d}; triangles mark the 12 QTL).
+    Each regime has 100 replicates, and every method is scored on the same replicates.
+    Top, AUC-PR of each replicate (points; $\mu$, mean).
+    A replicate holds a median of 6 locally adapted windows (range 1--12) in architectures 1--3
+        and 11.5 (9--12) in the Wright--Fisher simulations,
+    so replicates with few true windows give the lowest values.
+    On the same replicates, the location-corrected GEA ranked the windows better than LFMM2
+    in 48--53\% of replicates in architectures 1--3 (paired Wilcoxon $p = 0.4$, 0.1, and 0.03),
+    and better than the top-candidate method and \texttt{WZA} in 63--68\% and 83--86\%
+    ($p \leq 3 \times 10^{-4}$).
+    Bottom, precision--recall curves pooled over replicates
+    (scores ranked within each replicate), with their AUC-PR;
+    pooled and per-replicate values are not directly comparable.
+    \ecolocator, the location-corrected GEA (pink); LFMM2 with $K = 5$ (gray);
+    \texttt{WZA} (yellow); top-candidate method (blue);
+    dashed line, random baseline.}
     \label{fig:gea-comparison}
-\end{figure}
-
+    \end{figure}
 
 \subsection{Predicting suitable environments
 for coastal \dfir using \ecolocator}
@@ -1706,7 +1755,7 @@ and genotyped at 18,932 SNPs.
 For each tree we predicted geographic origin along with three climate
 variables (MCMT, SHM, and MSP) known to structure local adaptation in this species,
 using leave-one-out cross-validation so that every prediction
-could be compared to a known value.
+could be compared to a known value (Supplementary Data~S2).
 
 \begin{figure}[H]
     \adjustimage{width=1.1\textwidth,center}{figures/fig5_dfir.pdf}
@@ -1884,70 +1933,92 @@ but close enough that forest managers
 would consider the source acceptable for transfer
 \citep{randall_forest_1996, randall_washington_2002}\revpoint{1}{18}.
 
+In \dfir, most of the attribution for MCMT went through the predicted location (84\%),
+against about half for MSP (57\%) and SHM (51\%; Methods, \textit{Feature attribution}),
+so \ecolocator's MCMT predictions rest mostly on geographic structure.
+The location-corrected GEA found 34 SNPs associated with MCMT at $q < 0.05$,
+4 with MSP, and 9 with SHM (genomic inflation 1.01--1.10).
+These hits changed little with the number of knots.
+With three or eight knots, the GEA found 30 and 32 of the 34 MCMT hits and no others,
+and the same MSP and SHM hits.
+We call the 189 SNPs (the top 1\%) with the highest mean $\lvert\mathrm{SHAP}\rvert$
+for a prediction target its high-attribution SNPs (Methods, \textit{Model training and feature attribution}).
+The hits were concentrated among the high-attribution SNPs for the same variable,
+which included 19 of the 34 MCMT hits, all 4 MSP hits, and 8 of the 9 SHM hits,
+against fewer than one expected by chance for each.
+These 31 SNP--variable pairs make up 27 candidate loci
+(the 4 MSP candidates are also SHM candidates; \Cref{tab:dfir-candidates}).
+Thirteen of the 19 MCMT candidates lie on chromosome 13 of the draft assembly,
+and the MSP and SHM candidates on chromosomes 11 and 9.
+
 Although the genotype array used for inference carries no genomic coordinates,
-our alignment to the DFv5.29 draft assembly placed a subset of SNPs
-on chromosomes, and plotting mean $\lvert\mathrm{SHAP}\rvert$ against these positions
-lets us view attribution scores in genomic context for each of the
-five prediction targets (\Cref{fig:shap-manhattan-dfir}).
-Visually, several genomic regions of \Cref{fig:shap-manhattan-dfir} show elevated attribution for both longitude and
-MCMT simultaneously, consistent with the fact that Mean Coldest Month
-Temperature covaries with longitude across coastal \dfir's range,
-with coastal populations experiencing milder winters than those toward 
-the Cascade crest---the same pattern we recover in simulation when 
-environment is spatially correlated with geography (\Cref{fig:env-map-correlated}, \Cref{fig:shap-manhattan-sim}). 
+our alignment to the DFv5.29 draft assembly placed 17,833 of the 18,932 SNPs on chromosomes,
+and plotting mean $\lvert\mathrm{SHAP}\rvert$ against these positions
+shows the attribution in genomic context
+(\Cref{fig:shap-manhattan-dfir,fig:shap-manhattan-dfir-path}).
+Longitude and MCMT shared their two strongest peaks,
+on chromosome 8 and at the start of chromosome 11,
+consistent with MCMT's strong longitudinal gradient across our sample
+($r = -0.88$ with longitude),
+the same pattern we recover in simulation when the environment
+is spatially correlated with geography (\Cref{fig:env-map-correlated,fig:shap-manhattan-sim}).
+Latitude, MSP, and SHM shared a peak near the end of chromosome 11.
+Several candidate loci lay at these peaks
+(\Cref{tab:dfir-candidates}).
+Four MCMT candidates lay at the two peaks shared with longitude
+and 13 others on chromosome 13,
+and all 4 MSP candidates and 6 of the 8 SHM candidates
+lay at the peak near the end of chromosome 11.
+Split by path, the attribution of MCMT through its polygenic score
+peaked on chromosome 13 (17 of its 20 highest SNPs),
+whereas its attribution through the predicted location peaked where longitude did
+(\Cref{fig:shap-manhattan-dfir-path}),
+and 18 of the 19 MCMT candidates were among the 189 SNPs
+with the highest attribution through the score.
 
-% I like the information here a lot! It is very nice to see these relationships!
-We next asked whether the same genomic features contributed strongly across geographic 
-and climatic prediction targets. Comparing the 179 highest-attribution SNPs for 
-each target revealed substantial variation in pairwise overlap (\Cref{tab:dfir-shap-overlap}). 
-Only 13 SNPs were shared between latitude and MCMT (7.3\%), 
-whereas longitude and MCMT shared 97 SNPs (54.2\%). 
-The strongest overlap occurred between MSP and SHM, which shared 133 SNPs (74.3\%). 
-These overlap patterns mirror relationships among the prediction targets themselves. 
-MSP and SHM both capture variation related to summer moisture availability, a 
-relationship that is reflected by the largest overlap among high-attribution SNPs. 
-Similarly, MCMT varies strongly along the longitudinal transition from relatively 
-mild maritime environments toward colder environments closer to the Cascade Range 
-and shares substantial genomic signal with longitude. In contrast, 
-latitude and MCMT shared relatively few high-attribution loci (7.3\%), 
-consistent with latitude representing a north--south geographic axis rather
-than the longitudinal winter-temperature gradient captured by MCMT. Because
-MSP and SHM are themselves strongly correlated (SHM is calculated in part
-from MSP) and MCMT covaries with longitude across the sampled range, some of
-this overlap likely reflects intercorrelation among the targets themselves
-rather than independent biological signal specific to each; the overlap
-patterns are informative about which loci the model draws on for correlated
-targets, not evidence that those loci are independently causal for both.
+We next asked how much the high-attribution sets overlapped
+(\Cref{tab:dfir-shap-overlap,tab:dfir-path-overlap}).
+Longitude and MCMT shared 135 of their 189 SNPs (71\%)
+and MSP and SHM shared 89 (47\%),
+whereas latitude shared 54 and 47 SNPs with MSP and SHM and only 13 with MCMT.
+These overlaps came almost entirely through the part of the attribution
+that passes through the predicted location.
+The location part of MCMT shared 168 of its 189 SNPs with the longitude set,
+and the location parts of MSP and SHM shared 114 and 116 with the latitude set,
+whereas the score parts shared only 7--18 SNPs with either geographic set.
+The score parts of MSP and SHM shared 65 SNPs,
+consistent with the strong correlation of the two variables ($r = -0.87$),
+but the score part of MCMT shared only 13 and 7 with them.
+The overlap among the full sets therefore reflects mainly
+the geographic structure that the climate variables share,
+and the score parts carry what is specific to each variable.
+Shared high-attribution SNPs are not evidence
+that the same loci are causal for both variables.
 
-Functional annotation of the high-attribution SNPs revealed additional
-differences among prediction targets. Because the Axiom array probes used here were designed\revpoint{2}{14}
+Because the Axiom array probes used here were designed\revpoint{2}{14}
 from cDNA sequence (see Methods), each genotyped SNP already has a known
 transcript-level origin, so ``loci'' here refers to SNPs anchored within an
 expressed gene's transcript sequence, rather than an anonymous genomic
-position matched to the nearest annotated gene. Among loci with informative annotations,
-latitude-associated candidates included putative homologs involved in 
-phytochrome-mediated light signaling, circadian and seasonal regulation, 
-and developmental timing, including \textit{PIF3}, \textit{FPA}, WNK-family kinases, 
-and several MYB transcription factors. MCMT- and longitude-associated candidates 
-included putative \textit{ELF3} and DREB/AP2-family transcription factors, 
-SPL-family regulators, molecular chaperones including DnaJ proteins, 
-membrane lipid and desaturase-associated genes, and genes involved in 
-carbohydrate and trehalose metabolism. These annotations represented 
-functions associated with seasonal regulation, temperature-stress response, 
-membrane remodeling, and acclimation \citep{lee_photoperiodic_2012, chen_acyl_2013}. 
-
-A distinct but internally consistent set of functions was observed 
-among the strongly overlapping MSP and SHM candidate sets. 
-These included putative PYL-family ABA receptors, PP2C phosphatases \citep{park_abscisic_2009}, LEA proteins, 
-an osmosis-responsive factor, GST-family proteins, membrane transporters, 
-and other genes associated with cellular stress protection. 
-Additional candidates across the MSP and SHM sets were associated with heat-shock, mitochondrial stress, and redox-response functions.
-Although many high-attribution loci were 
-poorly annotated or had functions that were difficult to relate directly to climate, 
-the interpretable candidates repeatedly represented processes associated with 
-environmental timing, temperature acclimation, water-stress signaling, 
-membrane remodeling, and oxidative-stress response. % TODO: Add final Supplementary Data S1 file and verify all named candidate annotations against the complete annotation list.
-The complete set of high-attribution SNPs and associated functional annotations is provided in Supplementary Data~S1.
+position matched to the nearest annotated gene.
+Of the 27 candidate loci, 12 had an informative annotation (\Cref{tab:dfir-candidates}).
+The strongest MCMT association ($q = 3 \times 10^{-14}$) and two further MCMT candidates
+lay in one transcript on chromosome 13
+that belongs to the family of \textit{EARLY FLOWERING 3} (\textit{ELF3}),
+a core component of the circadian clock that in \textit{Arabidopsis} also senses temperature
+\citep{jung_prion-like_2020}.
+The other annotated MCMT candidates matched a bHLH transcription factor of the FAMA family,
+an EAF1-related chromatin protein, a golgin, a pentatricopeptide-repeat protein,
+and a Clp-N P-loop NTPase.
+One candidate shared by MSP and SHM matched a UDP-glycosyltransferase,
+and the other annotated SHM candidates matched a WRKY transcription factor,
+a lysophosphatidyl acyltransferase,
+and an oligosaccharyltransferase/magnesium-transporter family protein.
+The other 15 candidates had no annotation or matched proteins of unknown function.
+The high-attribution sets and their annotations are given in Supplementary Data~S3;
+because only these SNPs were annotated,
+we could not test whether particular functions are enriched in them relative to the genome,
+and relative to one another, no functional category was over-represented in any set
+after correction for multiple tests.
 
 
 \section{Discussion}
@@ -2064,30 +2135,27 @@ predictive signal is distributed across geographic and environmental
 targets, which we discuss in detail below.
 
 
-\subsection{Feature attribution as a tool for identifying candidate adaptive loci}
+\subsection{Finding loci and interpreting attribution}
 
 SHAP-based feature attribution provides a window
 into which genomic regions drive \ecolocator's predictions.
 In \dfir, the climate screen found genetic signal beyond location for winter temperature (Results);
 feature attribution shows which loci the predictions rest on,
-and the location-corrected GEA asks which of them carry signal beyond location. 
-Our simulation results demonstrate
-that non-neutral variants (the known causal loci in our simulations)\revpoint{2}{16} 
-consistently receive
-higher attribution scores than neutral sites,
-confirming that the model preferentially weights loci
-under selection.
-This signal persists across genetic architectures
-despite modest effect sizes,
-indicating that SHAP can detect the distributed signature
-of polygenic adaptation
-even when individual locus effects are small.
+and the location-corrected GEA tests which loci carry environmental signal beyond population structure. 
+Our simulation results show
+that non-neutral variants (the known causal loci in our simulations)\revpoint{2}{16}
+receive higher attribution scores than neutral sites
+(AUC-PR for windows with a major QTL 0.53--0.85,
+against random baselines of 0.04--0.14),
+so the model weights loci under selection more heavily.
+This holds across genetic architectures,
+including the most polygenic one we simulated,
+where each locus contributes little to local adaptation
+(AUC-PR 0.58, against a baseline of 0.22 and slightly above the GEAs; \Cref{tab:polygenicity}).
 
 However,
-the modest effect sizes also highlight
-an inherent challenge:
-under polygenic adaptation,
-the signal at any single locus is subtle,
+polygenic adaptation also poses an inherent challenge.
+The signal at any single locus is subtle,
 and attribution scores for adaptive and neutral loci
 overlap substantially.
 This is consistent with the broader finding
@@ -2096,12 +2164,12 @@ under weak selection,
 and that detecting most causal loci
 requires tolerating a substantial false positive rate
 \citep{lotterhos_whitlock_2015, booker_wza_2024}.
-\ecolocator's feature attribution faces the same trade-off:
-thresholding on SHAP values to identify candidate loci
-will inevitably involve a balance
-between sensitivity and specificity
-that depends on the unknown strength of selection
-and the genetic architecture of adaptation.
+Locus discovery faces this trade-off whatever the method.
+In the simulations that cross the threshold for stable local adaptation,
+the power of the location-corrected GEA fell from 1.00 to 0.16
+as the architecture became more polygenic (\Cref{tab:polygenicity}),
+and attribution scores, which have no null distribution,
+offer no threshold that would control false discoveries.
 Simulations of multivariate polygenic adaptation further show that
 adaptive trait clines can arise from nonclinal allele frequency patterns
 at the underlying loci, so that GEA methods often fail
@@ -2146,46 +2214,39 @@ on the selected window alone,
 but on a broader LD-associated haplotypic signal
 that can obscure the distinction between causal and linked variants.
 
-Taken together, these results suggest that SHAP is most reliable for
-identifying candidate genomic regions or haplotypic blocks associated
-with local adaptation, rather than for pinpointing individual causal
-mutations. This distinction matters even more in empirical systems,
+Taken together, these results suggest that attribution is best read
+at the level of genomic regions or haplotypic blocks associated
+with local adaptation, rather than of individual causal mutations. 
+This distinction matters even more in empirical systems,
 where LD can reflect physical linkage, demographic history, selection,
 population structure, or unobserved ancestry, and where the true
 causal variants are rarely known.
 
-Notably,
-SHAP-based attribution from \ecolocator
-shows greater power to identify adaptive loci
-than \texttt{WZA} \citep{booker_wza_2024}
-and top-candidate approaches
-in our simulation comparisons
-(\Cref{fig:gea-comparison}).
-This advantage likely reflects the fact
-that SHAP attribution operates on a model
-that has already learned the joint relationship
-between genotypes,
-geography,
-and environment,
-rather than testing each locus independently
-against a single environmental predictor.
-By conditioning on a trained multitask model,
-SHAP can capture contributions from loci
-whose individual marginal correlations with environment are weak
-but whose combined effect is detectable
-in the context of the full genotype.
-This shows that supervised prediction
-followed by \textit{post hoc} feature attribution
-can be a powerful complement to traditional GEA approaches,
-particularly under polygenic adaptation
-where per-locus signals are subtle.
-At the same time, 
-the stronger performance of both SHAP and \texttt{WZA}
-in the Wright--Fisher simulations suggests that 
-locus-identification performance can improve 
-when adaptive signal is strong and localized,
-whereas more diffuse adaptive architectures 
-present a more difficult inference problem.
+In our simulations, the location-corrected GEA was the most effective way to find loci.
+It ranked locally adapted windows best in every regime of \Cref{fig:gea-comparison},
+slightly ahead of LFMM2 and well ahead of \texttt{WZA} and the top-candidate method,
+and it found the most locally adapted windows at $q < 0.05$
+in every steady-state condition (\Cref{tab:gea-steady}).
+It needs no choice of a number of latent factors,
+and because it weights the spatial patterns of the predicted location
+by how strongly the genome follows them rather than removing them,
+it keeps most of its power when the environment follows location (\Cref{tab:spatial}).
+Window methods have a different strength.
+For windows with any QTL, most of which hold only QTL that contribute little to local adaptation,
+the top-candidate method sometimes ranked better than the GEA's strongest SNP,
+consistent with its pooling the evidence of several SNPs in a window,
+and the GEA's Simes window test, which also pools them, compared favorably with it (Results).
+The GEA's realized false-discovery rate was above the nominal 5\% (0.08--0.20, similar to that of LFMM2),
+so its $q$-values are best read as approximate,
+although without local adaptation it found a false window in only 4--6\% of the replicates.
+When adaptive signal is strong and localized, as in the Wright--Fisher simulations,
+every method ranked the locally adapted windows almost perfectly (AUC-PR 0.96--1.00),
+whereas more diffuse architectures made loci harder to find (\Cref{tab:polygenicity}).
+\ecolocator's attribution ranked loci less well than the GEA,
+most clearly in the Wright--Fisher simulations (AUC-PR 0.55, against 0.96--1.00),
+and it has no null distribution,
+so we use the GEA to find loci
+and the attribution to describe what \ecolocator's predictions rest on.
 
 One caveat becomes important when feature attribution moves
 from simulations to real landscapes.
@@ -2202,33 +2263,41 @@ not as confirmed targets of adaptation.
 The \dfir results nevertheless tell us something
 about how this signal is structured.
 The high-attribution SNP sets overlapped most for pairs of targets
-that track related gradients, MSP with SHM and longitude with MCMT,
+that track related gradients, longitude with MCMT and MSP with SHM,
 and hardly at all for latitude and MCMT (\Cref{tab:dfir-shap-overlap}).
 As noted above, some of this overlap likely reflects correlation among
 the target variables themselves rather than independently causal shared
-loci. Still, the low overlap between the more weakly correlated targets
-(latitude and MCMT, 7.3\%) suggests that \ecolocator is not simply
+loci, and it arose almost entirely through the part of the attribution
+that passes through the predicted location (\Cref{tab:dfir-path-overlap}).
+Still, the more weakly correlated targets shared few SNPs (latitude and MCMT, 6.9\%).
+\ecolocator also uses the SNPs in a second way, through a polygenic score for each climate variable,
+and the 189 SNPs with the highest attribution through that score
+included only 7--18 of the high-attribution SNPs for longitude or latitude.
+Both results suggest that \ecolocator is not simply
 handing the same spatially structured loci high attribution for every
 target, and that a meaningful part of the signal is specific to each
 axis of geographic or environmental variation.
-The functional annotations echo this pattern. Rather than all five targets
-converging on the same set of candidate genes, each target's high-attribution
-candidates are dominated by a distinct functional theme, and these themes
-line up with what is already known in coastal \dfir. Latitude candidates
-were dominated by genes involved in light sensing and seasonal
-developmental regulation, which fits the known effects of photoperiod
-and temperature on growth cessation \citep{ford_photoperiod_2017}. Longitude
-and MCMT candidates were dominated by genes involved in seasonal regulation
-and temperature acclimation, in line with genomic evidence for polygenic
-cold adaptation in this species \citep{delatorre_polygenic_2021}.
-MSP and SHM candidates repeatedly involved ABA-mediated water-stress signaling,
-osmotic protection, and redox response, which matches common-garden evidence
-for genetic variation in drought and cold hardiness along
-summer-precipitation and winter-temperature gradients
-\citep{bansal_tolerance_2016}. Viewed together,
-these patterns suggest that environmental timing, including the timing of growth, 
-dormancy, acclimation, and stress response, may be an important component of the 
-genotype--environment signal captured by \ecolocator in \dfir.
+The annotations are consistent with this,
+although we could not test them for enrichment (Results).
+The longitude and MCMT sets, which share most of their SNPs,
+both include the \textit{ELF3} homolog, MYB-related and AP2/ERF transcription factors,
+and two genes of cuticular wax synthesis
+(a \textit{CER1}-like sterol desaturase and a \textit{SHINE}-like transcription factor),
+in line with genomic evidence that cold adaptation in this species is polygenic
+and involves transcriptional regulation \citep{delatorre_polygenic_2021},
+whereas the MSP set includes a PYR/PYL abscisic-acid receptor and a PP2C phosphatase,
+the two core components of abscisic-acid signaling \citep{park_abscisic_2009}.
+The strongest MCMT association lay in the \textit{ELF3} homolog,
+a transcript of the family that in \textit{Arabidopsis} belongs to the evening complex
+of the circadian clock and also senses temperature \citep{jung_prion-like_2020}.
+In \dfir needles, this transcript cycles daily, peaking in the evening (about 19:00),
+and seasonally, peaking in early January \citep{cronn_transcription_2017},
+and winter temperature is the climate most strongly tied
+to the timing of bud set and growth in \dfir \citep{stclair_genecology_2005}.
+Such cycling is common among needle transcripts
+(29\% cycle daily and 59\% annually; \citealp{cronn_transcription_2017}),
+and an association with climate does not by itself show that this gene is a target of selection,
+but it makes this \textit{ELF3} homolog a natural candidate for studies of cold adaptation in \dfir.
 
 Our results agree with the common-garden validation
 of genomic offsets in \dfir by \citet{lind_how_2024}.\revpoint{2}{7}
@@ -2409,8 +2478,12 @@ covaries with geography, non-causal but spatially structured loci can still
 receive high attribution for climate simply because they predict location.
 The attribution itself does not ask whether a locus carries environmental
 signal beyond what spatial structure explains.
-The location-corrected GEA does (Methods, \textit{Location-corrected GEA}):
-it uses \ecolocator's predicted location as the covariate for structure.
+The location-corrected GEA does (Methods, \textit{Location-corrected GEA}).
+It corrects for population structure with \ecolocator's predicted location,
+and because it weights the spatial patterns of that location
+by how strongly the genome follows them rather than removing them,
+it keeps most of its power when the environment follows location
+(on planar-gradient maps at $\sigma_D = 0.1$, power 0.71 for locally adapted windows, against 0.62 for LFMM2; \Cref{tab:spatial}).
 We therefore find loci with the location-corrected GEA,
 and use the attribution to describe how \ecolocator predicts.
 
@@ -2463,16 +2536,16 @@ does not resolve this fundamental ambiguity;
 high environmental prediction accuracy
 could reflect true adaptive signal, demographic history,
 or both.
-The same confounding limits the location-corrected GEA.\llabel{gradientlimit}
-When the environment changes steadily across space,
-\ecolocator's predicted location also predicts the environment,
-and correcting for it removes most of the adaptive signal
-when dispersal is low:
-on maps where the optimum is a planar gradient,
-97--98\% of \ecolocator's environment prediction goes through
-the predicted location,
-and at $\sigma_D = 0.1$ the corrected GEA has power 0.07,
-against 0.33 for LFMM2 (\Cref{tab:spatial}).
+The same ambiguity applies to the location-corrected GEA.\llabel{gradientlimit}
+It asks whether a SNP follows the environment more steeply
+than the genome follows the same spatial patterns,
+and neutral processes such as allele surfing can produce such clines at a few loci.
+Its realized false-discovery rate was also above the nominal 5\%
+(0.08--0.20 in the steady-state simulations, counting hits next to a QTL window as true),
+and higher when all QTL arose in one 20~kb region
+(0.58 by the same count;
+Supplement, \textit{Polygenic architectures across the threshold for stable local adaptation}),
+so its hits are candidates rather than confirmed targets of selection.
 Third, our simulations use a simplified landscape
 with a single environmental axis
 and a modest genome size.
@@ -2576,6 +2649,7 @@ USDA Forest Service Award RDBIL-ERR16 to RCC.
 
 \newpage
 \beginsupplement
+\markboth{Supplementary Information}{Supplementary Information}
 \section*{Supplementary Materials}
 
 %%%%%% Supplemental Figure 2 %%%%%%
@@ -2910,40 +2984,116 @@ consistent with their conclusion that summer drought matters less than winter te
     \label{fig:env-maps}
 \end{figure}
 
-%%%%%% Supplemental Figure 8 %%%%%%
+%%%%%% Supplemental Figure: GEA methods, any QTL and major QTL %%%%%%
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{figures/suppfig8_shap_wza_topcan_aucpr_corrspace.pdf}
-    \caption{\textbf{AUC-PR of \ecolocator\texttimes{}SHAP, \texttt{WZA}, and Top-Candidate GEA Methods Across Two Dispersal/Selection Regimes.}
-    Precision-recall curves (top) and per-replicate AUC-PR violin plots (bottom) comparing three
-    genotype-environment association methods for identifying adaptive SNPs: \ecolocator\texttimes{}SHAP (purple;
-    mean $\lvert\mathrm{SHAP}\rvert$ for the environmental covariate, ranked by an empirical FDR
-    score computed from known ground-truth adaptive status), \texttt{WZA} (yellow), and top-candidate (blue).
-    Top row: precision-recall curves pooling all SNPs across 100 simulation replicates per regime,
-    scored by $-\log_{10}$ of each method's $p$-value or empirical FDR score against true adaptive status;
-    dashed line = random-baseline AUC-PR (proportion of adaptive SNPs). Bottom row: distribution of
-    AUC-PR computed separately within each of the 100 replicates, showing the consistency of each
-    method's performance across independent simulations. Left: limited-dispersal, strong-selection
-    regime (dispersal=0.1, std.\ dev.\ of fitness function=0.5). Right: higher-dispersal, weaker-selection
-    regime (dispersal=0.5, std.\ dev.\ of fitness function=0.7). \ecolocator\texttimes{}SHAP outperforms \texttt{WZA} and
-    top-candidate under both regimes, both pooled and at the per-replicate level.}
-    \label{fig:gea-comparison-regimes}
+    \includegraphics[width=\textwidth]{figures/Fig4_GEA_Supp1.pdf}
+    \caption{\textbf{The GEA methods for windows with any QTL and windows with a major QTL.}
+    As \Cref{fig:gea-comparison}, for windows that hold any QTL site (upper half)
+    and windows with a major QTL (lower half; Methods),
+    in genetic architectures 1--3 at $\sigma_D = 0.1$ and $\sigma_K = 0.5$ (\textbf{a}--\textbf{c})
+    and in the Wright--Fisher simulations (\textbf{d}), with 100 replicates each.
+    In each half, the upper row shows the AUC-PR of each replicate ($\mu$, mean)
+    and the lower row the precision--recall curves pooled over replicates, with their AUC-PR.
+    Colors as in \Cref{fig:gea-comparison}; dashed line, random baseline,
+    which is higher for windows with any QTL because more windows hold one
+    (52\% of windows in architecture 3).}
+    \label{fig:gea-comparison-supp}
 \end{figure}
 
-%%%%%% Supplemental Figure 9 %%%%%%
+%%%%%% Supplemental Figure: GEA methods across all simulation conditions %%%%%%
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{figures/suppfig9_shap_manhattan_dfir_positional.pdf}
-    \caption{\textbf{Mean $\lvert\mathrm{SHAP}\rvert$ by Real Genomic Position Across Five Prediction Targets for \dfir.}
-    Manhattan-style plots of mean $\lvert\mathrm{SHAP}\rvert$ (averaged across leave-one-out
-    cross-validation folds) at real chromosomal positions (chromosomes 1--13, \dfir reference
-    assembly DFv5.29; SNP positions resolved by SAM alignment restricted to primary, high-confidence
-    mappings, MAPQ $\geq$ 30) for five prediction targets, top to bottom: longitude, latitude, Mean
-    Coldest Month Temperature (MCMT), Summer Heat:Moisture Index (SHM), and mean summer precipitation
-    (MSP). SNPs in the 179 highest-attribution SNPs (approximately the top 1\%) of mean $\lvert\mathrm{SHAP}\rvert$ for a given target are highlighted
-    in pink; all other SNPs are shown in blue. Alternating background shading demarcates chromosome
-    boundaries.}
+    \includegraphics[width=\textwidth]{figures/Fig4_GEA_Supp2.pdf}
+    \caption{\textbf{The GEA methods across all simulation conditions.}
+    Mean AUC-PR over replicates (points) and its interquartile range (bars)
+    for locally adapted windows, windows with a major QTL, and windows with any QTL,
+    for the location-corrected GEA (\ecolocator), LFMM2 with $K = 5$, \texttt{WZA},
+    and the top-candidate method.
+    Conditions from left to right are the steady-state simulations
+    (d, $\sigma_D$; s, $\sigma_K$; A2 and A3, architectures 2 and 3, otherwise architecture 1),
+    the maps of different spatial autocorrelation at $\sigma_D = 0.1$ and 0.3
+    (chessboard, shuffled, Hurst exponents $H = 0.5$ and 1, and planar gradient; \Cref{tab:spatial}),
+    the edge simulations, in which $\sigma_K$ rises linearly from 0.3 on one side of the landscape
+    to 0.9 or 2.0 on the other, so that local adaptation is strong on one side and weak on the other
+    ($\sigma_D = 0.1$ and 0.3; architecture 1),
+    the series across the threshold for stable local adaptation
+    (t, size of the QTL target; U, QTL mutation rate; \Cref{tab:polygenicity}),
+    and the Wright--Fisher simulations (WF).
+    $^{*}$, conditions shown in \Cref{fig:gea-comparison,fig:gea-comparison-supp}.
+    Each condition has 100 replicates, except 50 in the threshold series;
+    Supplementary Data~S1 gives every value.}
+    \label{fig:gea-compact}
+\end{figure}
+
+%%%%%% Supplemental Table: GEA power and FDR, steady-state simulations %%%%%%
+\begin{table}[H]
+  \centering
+  \caption{\textbf{Power and false-discovery rate of the GEA methods in the steady-state simulations.}
+  Means over 100 replicates per row, at $q < 0.05$, at the level of 10~kb windows.
+  Power, share of the locally adapted windows (Methods) that are hits;
+  FDR, share of hits that are false, counting a hit as true
+  when its window or a neighboring window holds a QTL site.
+  Arch., genetic architecture; $^{*}$, regimes shown in \Cref{fig:gea-comparison}.
+  GEA, location-corrected GEA; Simes, its window test; LFMM2 with $K = 5$;
+  Top-cand., top-candidate method;
+  $\tau_b$, Kendall's $\tau_b$ without a correction for population structure.
+  Supplementary Data~S1 gives AUC-PR, power, and FDR
+  for every condition, kind of true positive, and method.}
+  \label{tab:gea-steady}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lll cccccc cccccc@{}}
+  \hline
+  & & & \multicolumn{6}{c}{\textbf{Power}} & \multicolumn{6}{c}{\textbf{FDR}} \\
+  \cline{4-9} \cline{10-15}
+  $\boldsymbol{\sigma_D}$ & $\boldsymbol{\sigma_K}$ & \textbf{Arch.}
+  & GEA & Simes & LFMM2 & \texttt{WZA} & Top-cand. & $\tau_b$
+  & GEA & Simes & LFMM2 & \texttt{WZA} & Top-cand. & $\tau_b$ \\
+  \hline
+  0.1 & 0.3 & 1 & 0.84 & 0.78 & 0.70 & 0.03 & 0.27 & 1.00 & 0.20 & 0.13 & 0.18 & 0.07 & 0.09 & 0.78 \\
+  0.1 & 0.5 & 1$^{*}$ & 0.91 & 0.86 & 0.80 & 0.08 & 0.28 & 1.00 & 0.16 & 0.08 & 0.14 & 0.02 & 0.01 & 0.78 \\
+  0.1 & 0.5 & 2$^{*}$ & 0.80 & 0.74 & 0.70 & 0.10 & 0.28 & 1.00 & 0.19 & 0.13 & 0.14 & 0.01 & 0.01 & 0.64 \\
+  0.1 & 0.5 & 3$^{*}$ & 0.64 & 0.61 & 0.53 & 0.05 & 0.19 & 1.00 & 0.10 & 0.06 & 0.06 & 0.03 & 0.01 & 0.37 \\
+  0.1 & 0.7 & 1 & 0.88 & 0.84 & 0.76 & 0.13 & 0.27 & 1.00 & 0.11 & 0.06 & 0.09 & 0.04 & 0.01 & 0.78 \\
+  0.3 & 0.3 & 1 & 0.93 & 0.88 & 0.78 & 0.04 & 0.24 & 1.00 & 0.17 & 0.10 & 0.13 & 0.01 & 0.01 & 0.78 \\
+  0.3 & 0.5 & 1 & 0.93 & 0.90 & 0.81 & 0.10 & 0.33 & 1.00 & 0.12 & 0.06 & 0.09 & 0.02 & 0.01 & 0.78 \\
+  0.3 & 0.7 & 1 & 0.93 & 0.90 & 0.76 & 0.17 & 0.36 & 1.00 & 0.09 & 0.04 & 0.10 & 0.01 & 0.01 & 0.78 \\
+  0.5 & 0.3 & 1 & 0.96 & 0.94 & 0.73 & 0.07 & 0.30 & 1.00 & 0.14 & 0.09 & 0.06 & 0.02 & 0.00 & 0.79 \\
+  0.5 & 0.5 & 1 & 0.96 & 0.95 & 0.80 & 0.13 & 0.35 & 1.00 & 0.10 & 0.04 & 0.08 & 0.03 & 0.00 & 0.78 \\
+  0.5 & 0.7 & 1 & 0.96 & 0.94 & 0.78 & 0.24 & 0.47 & 1.00 & 0.08 & 0.03 & 0.04 & 0.04 & 0.00 & 0.78 \\
+  \hline
+  \end{tabular}
+\end{table}
+
+%%%%%% Supplemental Figure: Douglas-fir attribution along the genome %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_manhattan.pdf}
+    \caption{\textbf{Attribution along the genome for the five prediction targets in \dfir{}.}
+    Mean $\lvert\mathrm{SHAP}\rvert$ of each SNP over the 678 trees
+    (each tree's values from the model that had not seen it),
+    at its position on the DFv5.29 draft assembly,
+    for longitude, latitude, MCMT, SHM, and MSP (top to bottom).
+    Only the 17,833 SNPs with a primary, high-confidence alignment (MAPQ $\geq 30$) are shown.
+    Pink, the SNPs among the 189 with the highest attribution for the target
+    (the top 1\%; 175--181 of them have a position);
+    blue, all other SNPs; shading alternates between chromosomes.}
     \label{fig:shap-manhattan-dfir}
+\end{figure}
+
+%%%%%% Supplemental Figure: Douglas-fir attribution by path along the genome %%%%%%
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{figures/suppfig_dfir_manhattan_bypath.pdf}
+    \caption{\textbf{The two parts of the climate attribution along the genome in \dfir{}.}
+    As \Cref{fig:shap-manhattan-dfir}, for the attribution of MCMT, SHM, and MSP
+    split into the part through the SNP's polygenic score
+    and the part through the predicted location (Methods, \textit{Feature attribution});
+    the two panels of each variable share their $y$-axis.
+    Pink, the SNPs among the 189 with the highest value of each part
+    (173--182 of them have a position).}
+    \label{fig:shap-manhattan-dfir-path}
 \end{figure}
 
 %%%%%% Supplemental Figure 10 %%%%%%
@@ -3058,21 +3208,102 @@ consistent with their conclusion that summer drought matters less than winter te
   \end{tabular}
 \end{table}
 
-%%%%%% Supplemental Table 3 %%%%%%
-\begin{table}[ht]
+%%%%%% Supplemental Table: Douglas-fir high-attribution overlap %%%%%%
+\begin{table}[H]
   \centering
-  \caption{\textbf{Pairwise overlap among high-attribution SNPs across 
-  \ecolocator prediction targets in coastal \dfir.}}
+  \caption{\textbf{Pairwise overlap among the high-attribution SNP sets of the five prediction targets in coastal \dfir{}.}
+  Each set holds the 189 SNPs (the top 1\%) with the highest mean $\lvert\mathrm{SHAP}\rvert$ for the target
+  over the 678 trees; cells give the number of SNPs two sets share and its share of 189.}
   \label{tab:dfir-shap-overlap}
   \begin{tabular}{@{}lccccc@{}}
   \hline
   \textbf{Prediction target} & \textbf{LAT} & \textbf{LON} & \textbf{MCMT} & \textbf{MSP} & \textbf{SHM} \\
   \hline
-  Latitude (LAT)  & 179 & 10 (5.6\%) & 13 (7.3\%) & 33 (18.4\%) & 31 (17.3\%) \\
-  Longitude (LON) &     & 179        & 97 (54.2\%) & 5 (2.8\%) & 4 (2.2\%) \\
-  MCMT            &     &            & 179         & 5 (2.8\%) & 5 (2.8\%) \\
-  MSP             &     &            &             & 179       & 133 (74.3\%) \\
-  SHM             &     &            &             &           & 179 \\
+  Latitude (LAT)   & 189 & 16 (8.5\%) & 13 (6.9\%) & 54 (28.6\%) & 47 (24.9\%) \\
+  Longitude (LON)  &  & 189 & 135 (71.4\%) & 11 (5.8\%) & 6 (3.2\%) \\
+  MCMT             &  &  & 189 & 10 (5.3\%) & 5 (2.6\%) \\
+  MSP              &  &  &  & 189 & 89 (47.1\%) \\
+  SHM              &  &  &  &  & 189 \\
+  \hline
+  \end{tabular}
+\end{table}
+
+%%%%%% Supplemental Table: Douglas-fir overlap by attribution path %%%%%%
+\begin{table}[H]
+  \centering
+  \caption{\textbf{Overlap of the high-attribution SNP sets of the two parts of each climate prediction in coastal \dfir{}.}
+  For MCMT, MSP, and SHM, the attribution splits into a part through the SNP's polygenic score
+  and a part through the predicted location (Methods, \textit{Feature attribution});
+  each part's set holds its 189 highest-scoring SNPs.
+  Cells give the number of SNPs a part's set shares with the latitude and longitude sets,
+  with the set of the same variable's total attribution (own total),
+  and with the sets of the other parts.}
+  \label{tab:dfir-path-overlap}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccccccc@{}}
+  \hline
+  & & & \textbf{Own} & \textbf{MCMT,} & \textbf{MSP,} & \textbf{MSP,} & \textbf{SHM,} & \textbf{SHM,} \\
+  \textbf{Part} & \textbf{LAT} & \textbf{LON} & \textbf{total} & \textbf{location} & \textbf{score} & \textbf{location} & \textbf{score} & \textbf{location} \\
+  \hline
+  MCMT, score      & 8 & 18 & 32 & 19 & 13 & 10 & 7 & 11 \\
+  MCMT, location   & 16 & 168 & 138 &  & 11 & 7 & 8 & 7 \\
+  MSP, score       & 10 & 12 & 62 &  &  & 7 & 65 & 8 \\
+  MSP, location    & 114 & 11 & 57 &  &  &  & 12 & 166 \\
+  SHM, score       & 14 & 7 & 80 &  &  &  &  & 13 \\
+  SHM, location    & 116 & 10 & 55 &  &  &  &  &  \\
+  \hline
+  \end{tabular}
+\end{table}
+
+%%%%%% Supplemental Table: Douglas-fir candidate loci %%%%%%
+\begin{table}[H]
+  \centering
+  \caption{\textbf{Candidate loci in coastal \dfir{}.}
+  SNPs significant in the location-corrected GEA ($q < 0.05$)
+  and among the 189 SNPs with the highest total attribution for the same climate variable (Methods);
+  four SNPs are candidates for both MSP and SHM (values given as MSP / SHM).
+  Chr.\ and Mb, chromosome and position (megabases) on the DFv5.29 draft assembly;
+  rank, the SNP's rank by mean $\lvert\mathrm{SHAP}\rvert$ for the variable among the 18,932 SNPs;
+  annotation, from the SNP's source transcript (Methods, \textit{Functional annotation}):
+  the best-matching gene or protein family,
+  ``unknown function'' for a match to an uncharacterized protein,
+  and -- for no annotation.
+  Supplementary Data~S3 gives the full annotations.}
+  \label{tab:dfir-candidates}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llrrll>{\raggedright\arraybackslash}p{3.9cm}@{}}
+  \hline
+  \textbf{Probe} & \textbf{Variable} & \textbf{Chr.} & \textbf{Mb} & \textbf{GEA $q$} & \textbf{Rank} & \textbf{Annotation} \\
+  \hline
+  AX-124411435 & MCMT & 13 & 344.80 & $2.8 \times 10^{-14}$ & 11 & \textit{ELF3} family \\
+  AX-118178327 & MCMT & 13 & 334.04 & $2.5 \times 10^{-11}$ & 6 & bHLH transcription factor, FAMA family \\
+  AX-119008253 & MCMT & 13 & 273.58 & $2.5 \times 10^{-11}$ & 9 & Unknown function \\
+  AX-119033176 & MCMT & 13 & 343.63 & $2.5 \times 10^{-11}$ & 7 & -- \\
+  AX-119006883 & MCMT & 13 & 272.47 & $1.2 \times 10^{-10}$ & 8 & Unknown function \\
+  AX-118157816 & MCMT & 13 & 344.77 & $3.8 \times 10^{-9}$ & 10 & \textit{ELF3} family \\
+  AX-124430756 & MCMT & 13 & 344.76 & $6.3 \times 10^{-9}$ & 14 & \textit{ELF3} family \\
+  AX-119018022 & MCMT & Unplaced & -- & $8.5 \times 10^{-9}$ & 1 & -- \\
+  AX-124421024 & MCMT & 11 & 29.37 & $1.7 \times 10^{-8}$ & 2 & -- \\
+  AX-119009311 & MCMT & 13 & 273.58 & $4.5 \times 10^{-8}$ & 15 & Unknown function \\
+  AX-118142695 & MCMT & 11 & 29.37 & $7.2 \times 10^{-8}$ & 4 & -- \\
+  AX-124411142 & MCMT & 13 & 354.11 & $2.9 \times 10^{-5}$ & 12 & EAF1-related chromatin protein \\
+  AX-119023785 & MCMT & 8 & 757.46 & $1.4 \times 10^{-3}$ & 3 & Unknown function \\
+  AX-118160363 & MCMT & 8 & 757.46 & $4.2 \times 10^{-3}$ & 5 & Unknown function \\
+  AX-124399433 & MCMT & 13 & 340.83 & 0.014 & 32 & Pentatricopeptide-repeat protein \\
+  AX-124418495 & MCMT & 13 & 285.57 & 0.032 & 28 & -- \\
+  AX-124399540 & MCMT & 6 & 1030.01 & 0.040 & 137 & Clp-N P-loop NTPase \\
+  AX-119018107 & MCMT & 13 & 365.26 & 0.040 & 118 & -- \\
+  AX-119017860 & MCMT & 13 & 330.41 & 0.047 & 24 & Golgin \\
+  AX-124395955 & MSP / SHM & 11 & 817.89 & $8.9 \times 10^{-4}$ / $3.8 \times 10^{-4}$ & 1 / 1 & Unknown function \\
+  AX-124427183 & MSP / SHM & 11 & 817.89 & $1.8 \times 10^{-3}$ / $2.6 \times 10^{-3}$ & 4 / 4 & Unknown function \\
+  AX-124417609 & MSP / SHM & 11 & 817.89 & $2.4 \times 10^{-3}$ / $4.7 \times 10^{-3}$ & 5 / 6 & Unknown function \\
+  AX-118156208 & MSP / SHM & 11 & 814.34 & 0.041 / 0.011 & 8 / 8 & UDP-glycosyltransferase \\
+  AX-118166601 & SHM & 9 & 810.55 & 0.030 & 183 & Lysophosphatidyl acyltransferase \\
+  AX-124408412 & SHM & 11 & 819.72 & 0.030 & 9 & Oligosaccharyltransferase\slash Mg-transporter family \\
+  AX-124422584 & SHM & 11 & 814.67 & 0.030 & 10 & -- \\
+  AX-124401297 & SHM & 9 & 46.78 & 0.037 & 187 & WRKY transcription factor \\
   \hline
   \end{tabular}
 \end{table}
@@ -3128,7 +3359,7 @@ In the others, the part of the genome that had not coalesced
 by the start of the run was small:
 8\%, 1\%, and 0.2\% on average at $\sigma_D = 0.1$, 0.3, and 0.5.
 
-\begin{table}[ht]
+\begin{table}[H]
   \centering
   \caption{\textbf{Time to steady state in long simulations.}
   Ticks until 99\% of the genome had coalesced,
@@ -3226,23 +3457,25 @@ comes from sites that already segregated at tick 100,000.
 \ecolocator predicts the environment and location about equally well
 at every level
 ($R^2$ 0.69--0.71 and 0.91--0.92).
-Locus discovery weakens across the transition:
-for windows with a major QTL,
-the power of the location-corrected GEA is 0.98 and 0.89
-below the transition and 0.50 and 0.14 above it,
+Locus discovery weakens across the transition.
+For windows with a major QTL,
+the power of the location-corrected GEA is 1.00 and 0.93
+below the transition and 0.56 and 0.16 above it,
 and that of LFMM2 falls from 0.99 to 0.08.
 \texttt{WZA} finds few of these windows at any level (power at most 0.14),
 and the top-candidate method few above $U = 2 \times 10^{-4}$
 (at most 0.25).
 At $U = 2 \times 10^{-4}$, where one 20~kb window holds all QTL,
-the false-discovery rate of the corrected GEA is 0.71,
-and in an average replicate 49\% of its hits lie more than one window
+the false-discovery rate of the corrected GEA is 0.77,
+and in an average replicate 58\% of its hits lie more than one window
 from any window with a QTL site.
 LFMM2 has the same problem
 (false-discovery rate 0.59 with $K = 1$ and 0.53 with $K = 5$;
 0.35 and 0.32 when windows next to a QTL window count as true).
 Above the transition, \ecolocator's attribution ranks the major QTL
-slightly higher than the GEAs.
+slightly higher than the GEAs 
+(AUC-PR 0.68 and 0.58, against 0.64 and 0.54 for the location-corrected GEA
+and 0.62 and 0.49 for LFMM2).
 
 \begin{table}[ht]
   \centering
@@ -3288,10 +3521,10 @@ slightly higher than the GEAs.
   & \multicolumn{2}{c}{$\boldsymbol{R^2}$} & \multicolumn{4}{c}{\textbf{Power, major QTL}} & \multicolumn{3}{c}{\textbf{AUC-PR, major QTL}} \\
   $\boldsymbol{U}$ & \textbf{Env.} & \textbf{Loc.} & \textbf{Corr.\ GEA} & \textbf{LFMM2} & \textbf{WZA} & \textbf{Top-cand.} & \textbf{SHAP} & \textbf{Corr.\ GEA} & \textbf{LFMM2} \\
   \hline
-  $2 \times 10^{-4}$ & 0.69 & 0.92 & 0.98 & 0.99 & 0.04 & 0.77 & 0.90 & 0.91 & 0.92 \\
-  $2 \times 10^{-3}$ & 0.71 & 0.92 & 0.89 & 0.81 & 0.14 & 0.25 & 0.78 & 0.80 & 0.79 \\
-  $5 \times 10^{-3}$ & 0.71 & 0.92 & 0.50 & 0.36 & 0.05 & 0.10 & 0.68 & 0.63 & 0.62 \\
-  $10^{-2}$          & 0.71 & 0.91 & 0.14 & 0.08 & 0.01 & 0.02 & 0.58 & 0.52 & 0.49 \\
+  $2 \times 10^{-4}$ & 0.69 & 0.92 & 1.00 & 0.99 & 0.04 & 0.77 & 0.90 & 0.93 & 0.92 \\
+  $2 \times 10^{-3}$ & 0.71 & 0.92 & 0.93 & 0.81 & 0.14 & 0.25 & 0.78 & 0.81 & 0.79 \\
+  $5 \times 10^{-3}$ & 0.71 & 0.92 & 0.56 & 0.36 & 0.05 & 0.10 & 0.68 & 0.64 & 0.62 \\
+  $10^{-2}$          & 0.71 & 0.91 & 0.16 & 0.08 & 0.01 & 0.02 & 0.58 & 0.54 & 0.49 \\
   \hline
   \end{tabular}
 \end{table}
@@ -3329,10 +3562,9 @@ To measure how much of the prediction goes through the predicted location,
 we split the attribution of each SNP into a part through the score
 and a part through the predicted location,
 and report the location part as a share of the total attribution.
-We compared the methods as in the polygenicity series
-(Methods, \textit{Comparing \ecolocator to other GEA methods}):
-power for windows with any QTL site,
-and AUC-PR for windows with a major QTL.
+We compared the methods by their power for locally adapted windows, as in the main comparison,
+and by their AUC-PR for windows with a major QTL, as in the polygenicity series
+(Methods, \textit{Comparing \ecolocator to other GEA methods}).
 
 Location $R^2$ is the same on every set of maps
 (0.97 at $\sigma_D = 0.1$ and 0.92 at $\sigma_D = 0.3$).
@@ -3340,16 +3572,21 @@ The environment $R^2$ increases with the spatial autocorrelation
 of the maps,
 from 0.75 and 0.39 on the chessboard to 0.95 and 0.91 on the gradient.
 On every set except the gradient,
-16--40\% of the prediction goes through the predicted location,
-the location-corrected GEA has power 0.23--0.46,
-and its AUC-PR is within 0.05 of LFMM2's
-and ahead of it at $\sigma_D = 0.3$.
+16--40\% of the prediction goes through the predicted location.
+On every set, the location-corrected GEA has more power than LFMM2
+(0.71--0.95, against 0.62--0.83),
+and its AUC-PR ranges from 0.004 below to 0.08 above that of LFMM2.
 On the gradient,
-97--98\% of the prediction goes through the predicted location.
-The predicted location then also predicts the environment,
-so the location-corrected GEA removes most of the signal:
-at $\sigma_D = 0.1$ its power is 0.07, against 0.33 for LFMM2,
-and its AUC-PR 0.54, against 0.82.
+97--98\% of the prediction goes through the predicted location,
+so the predicted location also predicts the environment.
+The location-corrected GEA nevertheless keeps most of its power
+(0.71 and 0.81 at $\sigma_D = 0.1$ and 0.3, against 0.88--0.95 on the other maps
+and 0.62 and 0.73 for LFMM2;
+AUC-PR 0.86 and 0.87, against 0.82 and 0.85;
+false-discovery rate 0.02 and 0.04, its lowest on any map set),
+because it weights the spatial patterns of the predicted location
+by how strongly the genome follows them rather than removing them
+(Methods, \textit{Location-corrected GEA}).
 
 \begin{table}[ht]
   \centering
@@ -3360,7 +3597,7 @@ and its AUC-PR 0.54, against 0.82.
   $R^2$, cross-fitted $R^2$ of \ecolocator's environment prediction;
   location share, share of the attribution
   through the predicted location;
-  power, at $q < 0.05$ (windows with a QTL site);
+  power, at $q < 0.05$, for locally adapted windows;
   AUC-PR, for windows with a major QTL;
   Corr.\ GEA, location-corrected GEA;
   LFMM2 with $K = 5$.}
@@ -3372,18 +3609,18 @@ and its AUC-PR 0.54, against 0.82.
   & & & & \textbf{Location} & \multicolumn{2}{c}{\textbf{Power}} & \multicolumn{3}{c}{\textbf{AUC-PR, major QTL}} \\
   \textbf{Maps} & $\boldsymbol{I}$ & $\boldsymbol{\sigma_D}$ & $\boldsymbol{R^2}$ & \textbf{share} & \textbf{Corr.\ GEA} & \textbf{LFMM2} & \textbf{SHAP} & \textbf{Corr.\ GEA} & \textbf{LFMM2} \\
   \hline
-  Chessboard & $-0.68$ & 0.1 & 0.75 & 0.18 & 0.31 & 0.36 & 0.60 & 0.57 & 0.62 \\
-   &  & 0.3 & 0.39 & 0.26 & 0.23 & 0.15 & 0.69 & 0.65 & 0.63 \\
-  Shuffled & $-0.02$ & 0.1 & 0.80 & 0.16 & 0.42 & 0.39 & 0.62 & 0.67 & 0.70 \\
-   &  & 0.3 & 0.62 & 0.23 & 0.37 & 0.27 & 0.76 & 0.74 & 0.73 \\
-  Paper ($H = 0$) & 0.36 & 0.1 & 0.85 & 0.17 & 0.44 & 0.46 & 0.66 & 0.69 & 0.70 \\
-   &  & 0.3 & 0.72 & 0.25 & 0.42 & 0.32 & 0.78 & 0.79 & 0.77 \\
-  $H = 0.5$ & 0.52 & 0.1 & 0.87 & 0.21 & 0.46 & 0.45 & 0.73 & 0.70 & 0.74 \\
-   &  & 0.3 & 0.75 & 0.30 & 0.43 & 0.33 & 0.82 & 0.81 & 0.79 \\
-  $H = 1$ & 0.65 & 0.1 & 0.87 & 0.28 & 0.38 & 0.42 & 0.73 & 0.69 & 0.72 \\
-   &  & 0.3 & 0.78 & 0.40 & 0.41 & 0.34 & 0.82 & 0.79 & 0.78 \\
-  Gradient & 0.86 & 0.1 & 0.95 & 0.97 & 0.07 & 0.33 & 0.81 & 0.54 & 0.82 \\
-   &  & 0.3 & 0.91 & 0.98 & 0.29 & 0.38 & 0.86 & 0.79 & 0.85 \\
+  Chessboard & $-0.68$ & 0.1 & 0.75 & 0.18 & 0.91 & 0.82 & 0.60 & 0.66 & 0.62 \\
+   &  & 0.3 & 0.39 & 0.26 & 0.93 & 0.74 & 0.69 & 0.71 & 0.63 \\
+  Shuffled & $-0.02$ & 0.1 & 0.80 & 0.16 & 0.92 & 0.78 & 0.62 & 0.72 & 0.70 \\
+   &  & 0.3 & 0.62 & 0.23 & 0.94 & 0.79 & 0.76 & 0.77 & 0.73 \\
+  Paper ($H = 0$) & 0.36 & 0.1 & 0.85 & 0.17 & 0.91 & 0.80 & 0.66 & 0.72 & 0.70 \\
+   &  & 0.3 & 0.72 & 0.25 & 0.93 & 0.81 & 0.78 & 0.80 & 0.77 \\
+  $H = 0.5$ & 0.52 & 0.1 & 0.87 & 0.21 & 0.91 & 0.82 & 0.73 & 0.74 & 0.74 \\
+   &  & 0.3 & 0.75 & 0.30 & 0.95 & 0.83 & 0.82 & 0.82 & 0.79 \\
+  $H = 1$ & 0.65 & 0.1 & 0.87 & 0.28 & 0.88 & 0.82 & 0.73 & 0.74 & 0.72 \\
+   &  & 0.3 & 0.78 & 0.40 & 0.93 & 0.82 & 0.82 & 0.80 & 0.78 \\
+  Gradient & 0.86 & 0.1 & 0.95 & 0.97 & 0.71 & 0.62 & 0.81 & 0.86 & 0.82 \\
+   &  & 0.3 & 0.91 & 0.98 & 0.81 & 0.73 & 0.86 & 0.87 & 0.85 \\
   \hline
   \end{tabular}
 \end{table}
@@ -3411,12 +3648,10 @@ and the mean number of such windows per replicate
 (\Cref{tab:null}).
 
 The location-corrected GEA found a false window
-in 0--8\% of the replicates,
-and LFMM2 in 0--1\% ($K = 1$) and 4--5\% ($K = 5$).
-At $\sigma_D = 0.3$, the rates of the location-corrected GEA
-and its Simes test (8 and 9 of 100) are above 5\%,
-but binomial tests do not distinguish them from it
-($p = 0.13$ and 0.06).
+in 4--6\% of the replicates (its Simes test, 2--6\%),
+and LFMM2 in 0--1\% ($K = 1$) and 4--5\% ($K = 5$);
+binomial tests do not distinguish any of the rates of the location-corrected GEA
+or its Simes test from 5\% ($p \geq 0.24$).
 \texttt{WZA} found a false window in 19--23\% of the replicates
 and the top-candidate method in 35--40\%.
 On sampled demes, the two methods found a false window
@@ -3441,7 +3676,7 @@ of the replicates without it (5.8 times the median).
 A single data set has no such reference,
 so the height of the attribution cannot serve as a test;
 the location-corrected GEA, with a false window
-in at most 8\% of these replicates, can.
+in at most 6\% of these replicates, can.
 
 \begin{table}[ht]
   \centering
@@ -3458,8 +3693,8 @@ in at most 8\% of these replicates, can.
   \hline
   \textbf{Method} & $\boldsymbol{\sigma_D = 0.1}$ & $\boldsymbol{\sigma_D = 0.3}$ & $\boldsymbol{\sigma_D = 0.5}$ \\
   \hline
-  Location-corrected GEA            & 0.00 (0.00) & 0.08 (0.08) & 0.04 (0.04) \\
-  Location-corrected GEA, Simes     & 0.01 (0.01) & 0.09 (0.09) & 0.05 (0.05) \\
+  Location-corrected GEA            & 0.06 (0.07) & 0.04 (0.04) & 0.06 (0.06) \\
+  Location-corrected GEA, Simes     & 0.06 (0.07) & 0.02 (0.02) & 0.03 (0.03) \\
   LFMM2, $K = 1$                    & 0.01 (0.02) & 0.00 (0.00) & 0.01 (0.01) \\
   LFMM2, $K = 5$                    & 0.04 (0.06) & 0.05 (0.05) & 0.05 (0.05) \\
   \texttt{WZA}                      & 0.19 (0.31) & 0.23 (0.37) & 0.19 (0.36) \\
@@ -3470,6 +3705,36 @@ in at most 8\% of these replicates, can.
   \hline
   \end{tabular}
 \end{table}
+
+%%%%%% Supplementary Data legends %%%%%%
+\subsection*{Supplementary Data}
+
+\textbf{Supplementary Data S1 (separate file).}
+AUC-PR, power, and false-discovery rate of each GEA method,
+and AUC-PR of \ecolocator's attribution,
+in every simulation condition and for four kinds of true positive,
+at the level of 10~kb windows (Methods, \textit{Comparing \ecolocator to other GEA methods}).
+An accompanying file defines the columns.
+
+\textbf{Supplementary Data S2 (separate file).}
+Leave-one-out predictions for the 678 coastal \dfir{} trees.
+For each tree, the file gives its genotyping batch, missing-genotype rate,
+and source seed zone and elevation band;
+its true and predicted location and the distance between them;
+its true MCMT, MSP, and SHM, \ecolocator's predictions of them, and the Location+ClimateNA estimates;
+and the range, 98\% range, and median of each variable over its seed zone--elevation band
+(1981--2010 climate), from which \Cref{tab:table1,tab:table2,tab:supptable1} can be recomputed.
+An accompanying file defines the columns.
+
+\textbf{Supplementary Data S3 (separate file).}
+SNPs with high attribution or a significant location-corrected GEA in coastal \dfir{} (1,042 SNPs):
+the union of the 11 high-attribution sets of 189 SNPs and the SNPs with $q < 0.05$ in the GEA
+for MCMT, MSP, or SHM.
+For each SNP, the file gives its position on the DFv5.29 draft assembly,
+its attribution ranks, its GEA results, whether it is a candidate locus,
+and the functional annotation and needle expression of its source transcript
+(Methods, \textit{Functional annotation}; \citealp{cronn_transcription_2017}).
+An accompanying file defines the columns.
 
 % === Review Responses (extracted to a separate PDF by the Makefile) ===
 % Revision build only. Records the absolute page number where the

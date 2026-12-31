@@ -86,8 +86,8 @@ and which score-penalty fit is kept.
 In the location-corrected GEA that we add in this revision,
 each individual's predicted location comes from a model that did not see that individual,
 so its own environmental values never affect it.
-The predicted location therefore describes population structure
-and can serve as the GEA's structure covariate.
+The predicted location therefore describes population structure,
+and the GEA corrects for structure with it.
 Second, the SHAP attribution of each covariate splits into a part through the
 polygenic score (the score and the correction head's use of it)
 and a part through the predicted location,
@@ -210,17 +210,28 @@ with LFMM2 (Methods, \textit{Comparing \ecolocator to other GEA methods}),
 and also with Kendall's $\tau_b$, WZA, and the top-candidate method. For WZA
 and the top-candidate method we followed the documented use of the script,
 and we added a version on the allele frequencies of sampled demes, the
-design we believe that WZA was built for (point \textit{1.9}). The location-corrected GEA
-ranks windows with a major QTL as well as LFMM2 (having selected of $K$), 
-and it needs no choice of $K$. Leaving out the uncorrected $\tau_b$, which
-found false windows in every null replicate, It has the most power at $q < 0.05$ in 8
-of 11 simulation conditions we tested. Without local adaptation, it finds a false window in 0--8\% of
-replicates, against 0--5\% for LFMM2, 19--23\% for WZA, and 35--40\% for the top-candidate
-method (\Cref{tab:null}). Its limit is an environment collinear with
-location, where the correction also removes adaptive signal
-(\Cref{tab:spatial}; Discussion \llname{gradientlimit}). We've decided to use SHAP
-attribution to interrogate the prediction and is not as a formal test (points
-\textit{1.2} and \textit{1.16}).
+design we believe that WZA was built for (point \textit{1.9}).
+To find loci, we added a location-corrected GEA,
+which tests each SNP against the environment
+and corrects for population structure with \ecolocator's predicted locations
+(Methods, \textit{Location-corrected GEA}).
+Across our 30 simulation conditions, it ranks locally adapted windows
+about as well as LFMM2 with the better choice of $K$
+(its mean AUC-PR is between 0.02 lower and 0.06 higher than LFMM2's), without needing a choice of $K$,
+and better than WZA and the top-candidate method in every condition.
+At an FDR-controlled $q < 0.05$, it finds more locally adapted windows than LFMM2, WZA, or the top-candidate method
+in all 11 steady-state conditions
+(power 0.64--0.96, against 0.53--0.81 for LFMM2 with $K = 5$; \Cref{tab:gea-steady}).
+Without local adaptation, it finds a false window in 4--6\% of replicates,
+against 0--5\% for LFMM2, 19--23\% for WZA, 35--40\% for the top-candidate method,
+and every replicate for the uncorrected $\tau_b$ (\Cref{tab:null}).
+Its realized false-discovery rate is above the nominal 5\%
+but similar to that of LFMM2 (0.08--0.20, against 0.04--0.18),
+so we treat its hits as candidates (Discussion \llname{gradientlimit}).
+It also keeps most of its power when the environment is collinear with location
+(0.71 at $\sigma_D = 0.1$, against 0.88--0.92 on the other maps and 0.62 for LFMM2; \Cref{tab:spatial}).
+We've decided to use SHAP attribution to interrogate the prediction, not as a formal test
+(points \textit{1.2} and \textit{1.16}).
 
 \textit{Simulation parameters.} We now give the population sizes, mutation
 rates, and run lengths, and we relate the QTL mutation rate and effect sizes
@@ -263,24 +274,29 @@ the summed effect at site $i$ and the local optimum
 \citep{booker_structure_2024} \revref. A new mutation that selection has
 not yet sorted has a contribution near zero, so it no longer counts.
 
-We score every method against two sets of true positives built from these
-contributions: major QTL, the set of sites that together carry 80\% of
-$\sum_i |c_i|$, and locally adapted QTL, by the rule of
-\citet{booker_wza_2024} (summed contribution above 0.005). We keep the set
-of all QTL sites for comparison (Methods, \textit{Comparing \ecolocator to
-other GEA methods}). The Results now report the window-level comparisons
-for major QTL.
+We score every method against true positives built from these
+contributions: locally adapted QTL, according to the definition of
+\citet{booker_wza_2024} (summed contribution above 0.005), and major QTL,
+the fewest sites that together carry 80\% of the total contribution
+to local adaptation ($\sum_i |c_i|$, summed over all QTL sites).
+We keep the set of all QTL sites for comparison,
+and in the false-discovery rate we count a hit as true
+when its window or a neighboring window holds a QTL site,
+since such a hit can be in LD with the QTL
+(Methods, \textit{Comparing \ecolocator to other GEA methods}).
+The main comparisons in the Results are now for locally adapted windows,
+and Supplementary Data~S1 gives every condition for each kind of true positive.
 % TODO: Figure 3 still compares all QTL sites with neutral sites; when it is
 % redrawn from the revision runs, say here what it shows.
 
 On the second point, we agree that a top 1\% always exists, and so we have changed our approach to
-longer use the SHAP attribution to call loci. As the reviewer points out, SHAP has no null distribution:
+no longer use the SHAP attribution to call loci. As the reviewer points out, SHAP has no null distribution:
 in simulations without local adaptation, a few SNPs still receive
 attributions several times the median, and these ratios overlap with those
 of the runs with local adaptation (\Cref{tab:null}; point \textit{1.16}).
 We now find loci with a test, the location-corrected GEA, which gives
-$q$-values and finds a false window in 0--8\% of the replicates without
-local adaptation.
+$q$-values and finds a false window in 4--6\% of the replicates without
+local adaptation, consistent with the nominal 5\%.
 
 We also added the new simulations the reviewer asked for. In a new series, the QTL
 mutation rate increases from $U = 2 \times 10^{-4}$ to $10^{-2}$, across the
@@ -289,9 +305,10 @@ not maintained (\Cref{tab:polygenicity}; point \textit{1.5}). At
 $U = 10^{-2}$, only 6\% of the local adaptation at the end of the run comes
 from sites that already segregated 100,000 ticks earlier. Local adaptation
 stays as strong, and \ecolocator predicts the environment as well
-($R^2$ 0.69--0.71), but locus discovery weakens for every method: for windows
-with a major QTL, the power of the location-corrected GEA falls from 0.98 to
-0.14, and that of LFMM2 from 0.99 to 0.08.}
+($R^2$ 0.69--0.71), but locus discovery weakens:
+for windows with a major QTL, the power of the location-corrected GEA falls from 1.00 to 0.16,
+that of LFMM2 from 0.99 to 0.08, and that of the top-candidate method from 0.77 to 0.02,
+while WZA finds few of these windows at any rate (power at most 0.14).}
 
 % Reviewer 1 point #3
 \begin{point}{} % provenance trials, edge populations, phylogeography; cite l. 665-667
@@ -460,35 +477,40 @@ $10^{-2}$ in our model.
 \textit{How \ecolocator works across the transition.}
 \begin{itemize}
 \item The prediction of the environment does not change across the
-  transition: covariate $R^2$ is 0.69--0.71 at every $U$, and location
+  transition: environment $R^2$ is 0.69--0.71 at every $U$, and location
   $R^2$ 0.91--0.92.
-\item Locus discovery weakens across the transition for every method. For
+\item Locus discovery weakens across the transition. For
   windows with a major QTL, the power of the location-corrected GEA at
-  $q < 0.05$ is 0.98 and 0.89 below the transition and 0.50 and 0.14
+  $q < 0.05$ is 1.00 and 0.93 below the transition and 0.56 and 0.16
   above it, and that of LFMM2 ($K = 5$) falls from 0.99 to 0.08. WZA
   finds few of these windows at any $U$ (power at most 0.14), and the
   top-candidate method few above $U = 2\times10^{-4}$ (at most 0.25).
 \item The SHAP attribution still ranks the largest contributors to local
   adaptation slightly higher than the GEAs above the transition
   (window-level AUC-PR for major QTL: 0.68 and 0.58 at
-  $U = 5\times10^{-3}$ and $10^{-2}$, against 0.63 and 0.52 for the
-  corrected GEA). This shows that the prediction draws on the QTL. We do
+  $U = 5\times10^{-3}$ and $10^{-2}$, against 0.64 and 0.54 for the
+  location-corrected GEA). This shows that the prediction draws on the QTL. We do
   not use the attribution to find loci, because it has no null
   distribution: in new simulations without local adaptation, the largest
   attribution is still 3.9--5.2 times the median, and these ratios overlap
   with those of the runs with local adaptation, while the
-  location-corrected GEA finds a false window in at most 8\% of the
+  location-corrected GEA finds a false window in at most 6\% of the
   replicates (\Cref{tab:null}).
 \end{itemize}
 
 \textit{Collinear environment and geography.} We added maps on which the
-environment is a planar gradient, and thus collinear with location
-(\Cref{tab:spatial}). There, \ecolocator predicts the
+environment is a gradient, and thus collinear with location (\Cref{tab:spatial}). There, \ecolocator predicts the
 environment almost entirely through the predicted location (97--98\% of
-the attribution goes through that path), and the location-corrected GEA
-loses most of its signal: power 0.07 at $\sigma_D = 0.1$, against 0.33
-for LFMM2 ($K = 5$). We now state this limit in the Discussion
-\llname{gradientlimit}.}
+the attribution goes through that path).
+The location-corrected GEA nevertheless keeps most of its power for locally adapted windows
+(0.71 and 0.81 at $\sigma_D = 0.1$ and 0.3, against 0.62 and 0.73 for LFMM2 with $K = 5$),
+and its false-discovery rate there is its lowest on any map set
+(0.02 and 0.04, counting hits next to a QTL window as true; Supplementary Data~S1).
+It weights the spatial patterns of the predicted location
+by how strongly the genome follows them, rather than removing them
+(Methods, \textit{Location-corrected GEA}).
+Neutral processes such as allele surfing can still produce steep clines at a few loci,
+so we treat its hits as candidates (Discussion \llname{gradientlimit}).}
 
 % Reviewer 1 point #6
 \begin{point}{} % 100th percentile seed-zone range is too generous
@@ -555,8 +577,8 @@ individuals were predicted accurately from their genotypes whether or not
 GEA methods found the loci. Our new simulations across the threshold for
 stable local adaptation show the same pattern: \ecolocator predicts the
 environment equally well at every level ($R^2$ 0.69--0.71), while the power
-to find loci falls from 0.98 to 0.14 (\Cref{tab:polygenicity}; point
-\textit{1.5}).
+of the location-corrected GEA to find windows with a major QTL falls from 1.00 to 0.16
+(\Cref{tab:polygenicity}; point \textit{1.5}).
 }
 
 % Reviewer 1 point #8
@@ -582,7 +604,51 @@ I do think that a comparison with LFMM2 would be a good addition,
 given that many people still use that approach a lot.
 \end{point}
 
-\reply{TODO}
+\reply{We agree, and we now note this difference and test it.
+We ran \texttt{WZA} and the top-candidate method in two ways.
+The first follows the script's documentation, with each individual as its own sampling unit
+(Kendall's $\tau_b$ between the individual's genotype and its local optimum).
+The second uses the allele frequencies of sampled demes, as in \citet{booker_wza_2024},
+where a deme is a square of $1 \times 1$ units with at least 20 sampled individuals,
+and we drew 20 individuals from each
+(Methods, \textit{\texttt{WZA} and the top-candidate method}) \revref.
+Our main comparison (\Cref{fig:gea-comparison}) uses the individual version,
+which was the stronger of the two.
+Both methods ranked locally adapted windows less well on demes than on individuals.
+The AUC-PR of \texttt{WZA} was lower on demes in 29 of our 30 simulation conditions (by up to 0.15),
+and that of the top-candidate method was lower in all 30 (by 0.07--0.29),
+and without local adaptation they found a false window in 16--34\% of the replicates,
+against 19--40\% on individuals (\Cref{tab:null}; Supplementary Data~S1).
+Our demes use at most 500 individuals (25 squares of 20),
+of the 740--1,740 that the steady-state runs hold,
+so they use less of the data than the analyses of individuals.
+On individuals, the two methods made few false discoveries
+but also found few locally adapted windows at $q < 0.05$
+(in the steady-state conditions, false-discovery rate at most 0.09,
+and power at most 0.24 for \texttt{WZA} and 0.47 for the top-candidate method; \Cref{tab:gea-steady});
+on demes, their power was at most 0.19 and 0.37,
+and the false-discovery rate of the top-candidate method rose to 0.22 (Supplementary Data~S1).
+In every condition, the location-corrected GEA ranked these windows better
+than either method on demes (AUC-PR higher by 0.06--0.72).
+
+The large differences in performance that the reviewer noted came from our submitted comparison,
+in which \ecolocator's attribution ranked the loci better than \texttt{WZA} and the top-candidate method.
+For the submission we ran the \texttt{WZA} script, which also runs the top-candidate test, with \texttt{-{}-empiricalP}, 
+so both used the parametric $p$-values of Kendall's $\tau_b$ as they were;
+we now let the script turn them into empirical $p$-values, as its documentation describes.
+We also ran new simulations with 100 replicates, trained the revised network on them,
+and now count locally adapted windows as true positives.
+With these changes, the result reversed in the Wright--Fisher simulations,
+which follow the design of \citet{booker_wza_2024}.
+There, every GEA method now ranks these windows almost perfectly (AUC-PR 0.96--1.00),
+and the attribution ranks them less well (0.55).
+In our continuous-space simulations, the attribution still ranks these windows better than \texttt{WZA}
+in all 29 conditions (by 0.06--0.71) and better than the top-candidate method in 27,
+but less well than the location-corrected GEA in 25 (Supplementary Data~S1).
+Because the attribution also has no null distribution,
+we no longer use it to find loci (point \textit{1.16}).
+As the reviewer suggests, we also added LFMM2, with $K = 1$ and $K = 5$
+(Methods, \textit{LFMM2}); we summarize that comparison in our reply to point \textit{1.1}.}
 
 % Reviewer 1 point #10
 \begin{point}{} % correlated climate variables; PCA
@@ -672,15 +738,20 @@ If you applied this method to a species that does not exhibit local adaptation
 (Western Larch - Larix occidentalis - comes to mind) your method would still have SNPs that contribute most to the predfictions.Maybe rephrase?
 \end{point}
 
-\reply{We agree and have rephrased this sentence \revref. 
-It now notes that because attribution scores rank SNPs relative to one another, 
-some SNPs will always rank highest, and that high-attribution SNPs are therefore candidate loci 
-rather than evidence of adaptive differentiation. 
-Evidence of climate-associated genetic signal beyond geography comes instead from tests with a null expectation:
-for loci, the location-corrected GEA, and for predictions, our new climate screen,
-which compares the signal beyond each tree's true location with that of random variables without genetic signal
+\reply{We agree. We no longer describe the top-ranked SNPs as the variants
+that contribute most to adaptive differentiation,
+and the Results now state that the attribution has no null distribution \revref.
+In our new simulations without local adaptation, a few SNPs still receive attributions
+3.9--5.2 times the median, and these ratios overlap with those of the runs with local adaptation
+(\Cref{tab:null}).
+We therefore use the attribution to describe what \ecolocator's predictions rest on,
+and look for climate-associated genetic signal beyond geography with two tests that have a null expectation.
+For loci, the location-corrected GEA finds a false window in 4--6\% of the simulations without local adaptation.
+For predictions, our new climate screen
+compares the signal beyond each tree's true location with that of random variables without genetic signal
 (Supplement, \textit{Climate variables for \dfir}).
-In \dfir, the screen found such signal for winter temperature but not for summer moisture.
+In \dfir, the screen found such signal for winter temperature but not for summer moisture,
+and the GEA found 34 SNPs associated with MCMT, against 4 and 9 with MSP and SHM.
 In a species without local adaptation, such as the western larch the reviewer mentions,
 we would expect neither test to find it.}
 
@@ -950,7 +1021,14 @@ L 831 - add ``putative'' to non-neutral variants here and elsewhere,
 consistent with the important caveat stated on l. 885-887.
 \end{point}
 
-\reply{We agree that this caveat applies to any empirical application, and we have kept the Douglas-fir high-attribution loci framed as ``candidate'' loci throughout. Throughout the manuscript, however, ``non-neutral'' refers only to simulated variants, which are causal by construction (they were assigned nonzero effects on the selected phenotype) rather than inferred from attribution scores. Adding ``putative'' there would therefore be inaccurate, so we instead state this distinction explicitly at the cited line \revref.}
+\reply{We agree that this caveat applies to any empirical application.
+In \dfir, we now call a SNP a candidate locus only if it is significant in the location-corrected GEA
+and among the 189 SNPs with the highest attribution for the same climate variable,
+and we treat these as candidates rather than confirmed targets of selection.
+Throughout the manuscript, however, ``non-neutral'' refers only to simulated variants, 
+which are causal by construction (they were assigned nonzero effects on the selected phenotype) 
+rather than inferred from attribution scores. Adding ``putative'' there would therefore be inaccurate, 
+so we instead state this distinction explicitly at the cited line \revref.}
 
 % Reviewer 2 point #17
 \begin{point}{} % l. 840 Lotterhos simulations
